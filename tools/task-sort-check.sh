@@ -111,7 +111,7 @@ check "完了だけ" "B" "$(shown "?status=completed")"
 check "優先度が中だけ" "DC" "$(shown "?priority=middle")"
 check "未完了・優先度が高だけ（該当なし）" "" "$(shown "?status=incomplete&priority=high")"
 check "該当なしのときのメッセージ" "あり" \
-	"$(curl -s -b "$JAR_A" "$BASE/TaskMenuServlet?status=incomplete&priority=high" | grep -q '条件に合うタスクはありません' && echo あり || echo なし)"
+	"$(grep -q '条件に合うタスクはありません' <<<"$(curl -s -b "$JAR_A" "$BASE/TaskMenuServlet?status=incomplete&priority=high")" && echo あり || echo なし)"
 check "登録が新しい順・未完了だけ" "DCA" "$(shown "?sort=created_desc&status=incomplete")"
 
 echo

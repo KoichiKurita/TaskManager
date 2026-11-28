@@ -93,7 +93,7 @@ check "新しいタスクは未完了" 0 "$(status_in_db)"
 check "「完了にする」で、タスク一覧に戻る" "302 一覧へ" "$(set_status "$JAR_A" "$TASK_ID" true)"
 check "DBで完了になる" 1 "$(status_in_db)"
 check "一覧に「未完了に戻す」ボタンが出る" "あり" \
-	"$(curl -s -b "$JAR_A" "$BASE/TaskMenuServlet" | grep -q '未完了に戻す' && echo あり || echo なし)"
+	"$(grep -q '未完了に戻す' <<<"$(curl -s -b "$JAR_A" "$BASE/TaskMenuServlet")" && echo あり || echo なし)"
 check "「未完了に戻す」で、タスク一覧に戻る" "302 一覧へ" "$(set_status "$JAR_A" "$TASK_ID" false)"
 check "DBで未完了になる" 0 "$(status_in_db)"
 

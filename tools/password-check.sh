@@ -101,7 +101,7 @@ check "旧方式の値では、正しいパスワードでもログインでき�
 check "ログインを試しても、新方式に書き換わらない" "旧方式" "$(stored_format "$LEGACY_USER")"
 
 # ---- 3. ログイン中のログイン画面にパスワードが埋め込まれない ----
-if curl -s -b "$JAR" -A 'password-check' "$BASE/LoginServlet" | grep -qF "$PASS"; then
+if grep -qF "$PASS" <<<"$(curl -s -b "$JAR" -A 'password-check' "$BASE/LoginServlet")"; then
 	check "ログイン中にログイン画面を開いても、パスワードが埋め込まれない" "埋め込まれない" "埋め込まれている"
 else
 	check "ログイン中にログイン画面を開いても、パスワードが埋め込まれない" "埋め込まれない" "埋め込まれない"

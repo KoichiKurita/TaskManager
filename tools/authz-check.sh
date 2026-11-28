@@ -136,7 +136,7 @@ check "Bが不正なタスクIDを指定する" 400 \
 # ---- 5. Aのタスクが残っていること ----
 echo
 echo "[データの確認]"
-if body "$JAR_A" "$BASE/TaskMenuServlet" | grep -q "$TITLE"; then
+if grep -q "$TITLE" <<<"$(body "$JAR_A" "$BASE/TaskMenuServlet")"; then
 	check "Aのタスクが残っている" "残っている" "残っている"
 else
 	check "Aのタスクが残っている" "残っている" "消えている"
