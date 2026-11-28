@@ -55,7 +55,8 @@ public class TasksDAO {
 						rs.getString("title"), 
 						rs.getString("contents"), 
 						new java.util.Date(rs.getDate("deadline").getTime()), 
-						rs.getString("priority"));
+						rs.getString("priority"),
+						rs.getBoolean("completed"));
 				taskList.add(task);
 			}
 			
@@ -101,7 +102,8 @@ public class TasksDAO {
 						rs.getString("title"), 
 						rs.getString("contents"), 
 						new java.util.Date(rs.getDate("deadline").getTime()), 
-						rs.getString("priority"));
+						rs.getString("priority"),
+						rs.getBoolean("completed"));
 			}
 			
 		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
@@ -260,6 +262,40 @@ public class TasksDAO {
 			throw new DataAccessException("deleteAllTasksForUser：DBの処理中に例外が発生しました", e);
 		}
 		
+		return true;
+	}
+
+	/**
+	 * setCompletedメソッド
+	 * ログインユーザーが所有するタスクの、完了／未完了を切り替える（#18）
+	 * 他のユーザーのタスクIDを指定された場合は、変更しない（falseを返す）
+	 * @param taskId タスクID
+	 * @param loginUserId ログインユーザーのユーザID（必ずセッションから取得した値を渡すこと）
+	 * @param completed 完了にするならtrue、未完了に戻すならfalse
+	 * @return 変更できたらtrue（タスクが無い、または他のユーザーのタスクならfalse）
+	 */
+	public boolean setCompleted(int taskId, String loginUserId, boolean completed) {
+
+		// 他のユーザーのタスクを変更できないよう、user_id も条件に入れる（Phase1 PR④と同じ）
+		String sql = "UPDATE tasks SET completed = ? WHERE task_id = ? AND user_id = ?";
+
+		try (Connection conn = ConnectionPool.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(sql)) {
+
+			pStmt.setBoolean(1, completed);
+			pStmt.setInt(2, taskId);
+			pStmt.setString(3, loginUserId);
+
+			int result = pStmt.executeUpdate();
+			if (result != 1) {
+				log.warn("setCompleted：データベースへの変更件数が1件ではありませんでした（{}件） taskId={} user={}", result, taskId, loginUserId);
+				return false;
+			}
+
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("setCompleted：DBの処理中に例外が発生しました", e);
+		}
+
 		return true;
 	}
 }
