@@ -76,4 +76,12 @@ class TaskQueryTest {
 		assertEquals(List.of("all", "incomplete", "completed"), List.copyOf(TaskQuery.statusOptions().keySet()));
 		assertEquals(List.of("all", "high", "middle", "low"), List.copyOf(TaskQuery.priorityOptions().keySet()));
 	}
+
+	@Test
+	@DisplayName("ページのリンクで条件を引き継ぐクエリ文字列は、選択肢の値だけでできている")
+	void queryString() {
+		assertEquals("sort=deadline_asc&status=all&priority=all", TaskQuery.DEFAULT.getQueryString());
+		assertEquals("sort=priority&status=incomplete&priority=high", TaskQuery.of("priority", "incomplete", "high").getQueryString());
+		assertEquals("sort=deadline_asc&status=all&priority=all", TaskQuery.of("x&page=9", "<script>", "high\r\nSet-Cookie: a=b").getQueryString());
+	}
 }

@@ -18,6 +18,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import model.Pagination;
 import model.Task;
 import model.TaskQuery;
 
@@ -40,58 +41,129 @@ public class TasksDAO {
 	 * getAllTasksメソッド（並び替え・絞り込みの条件つき。#19）
 	 * @param userId ユーザID
 	 * @param query 並び替え・絞り込みの条件
-	 * @return 条件に合うタスク一覧
+	 * @return 条件に合うタスク一覧（すべて）
 	 */
 	public List<Task> getAllTasks(String userId, TaskQuery query) {
+		return findTasks(userId, query, null);
+	}
+	
+	/**
+	 * getTasksメソッド（1ページ分だけ取得する。#20）
+	 * @param userId ユーザID
+	 * @param query 並び替え・絞り込みの条件
+	 * @param pagination ページ分けの計算結果（LIMIT・OFFSET に使う）
+	 * @return 条件に合うタスクのうち、表示するページの分
+	 */
+	public List<Task> getTasks(String userId, TaskQuery query, Pagination pagination) {
+		return findTasks(userId, query, pagination);
+	}
+	
+	/**
+	 * countTasksメソッド
+	 * 条件に合うタスクの件数を数える（ページ数の計算に使う。#20）
+	 * @param userId ユーザID
+	 * @param query 並び替え・絞り込みの条件（絞り込みだけを使う）
+	 * @return 条件に合うタスクの件数
+	 */
+	public int countTasks(String userId, TaskQuery query) {
+		
+		StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM tasks");
+		appendWhere(sql, query);
+		
+		try (Connection conn = ConnectionPool.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(sql.toString())) {
+			
+			bindWhere(pStmt, userId, query);
+			try (ResultSet rs = pStmt.executeQuery()) {
+				rs.next();
+				return rs.getInt(1);
+			}
+			
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("countTasks：DBの処理中に例外が発生しました", e);
+		}
+	}
+	
+	/**
+	 * findTasksメソッド
+	 * 条件に合うタスクを取得する（pagination が null ならすべて、あれば1ページ分）
+	 */
+	private List<Task> findTasks(String userId, TaskQuery query, Pagination pagination) {
 		
 		List<Task> taskList = new ArrayList<>();
 		
 		// SELECT文を組み立てる
 		// 絞り込みの値は ? で渡す。ORDER BY は TaskQuery が決めておいた文字列だけを使う（画面から受け取った文字列は入れない）
-		StringBuilder sql = new StringBuilder("SELECT * FROM tasks WHERE user_id = ?");
+		StringBuilder sql = new StringBuilder("SELECT * FROM tasks");
+		appendWhere(sql, query);
+		sql.append(" ORDER BY ").append(query.orderBy());
+		if (pagination != null) {
+			// LIMIT・OFFSET も ? で渡す
+			sql.append(" LIMIT ? OFFSET ?");
+		}
+		
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(sql.toString())) {
+			
+			// プレースホルダーに入れる値を挿入してSELECT文を完成させる(SQLインジェクション対策)
+			int i = bindWhere(pStmt, userId, query);
+			if (pagination != null) {
+				pStmt.setInt(i++, pagination.getLimit());
+				pStmt.setInt(i++, pagination.getOffset());
+			}
+			
+			// SELECT文を実行し、結果票を取得
+			try (ResultSet rs = pStmt.executeQuery()) {
+				while (rs.next()) {
+					// ユーザ情報の検索結果がある場合、Taskインスタンスを生成し、ArrayListに格納する
+					Task task = new Task(rs.getInt("task_id"), 
+							rs.getString("user_id"), 
+							rs.getString("title"), 
+							rs.getString("contents"), 
+							new java.util.Date(rs.getDate("deadline").getTime()), 
+							rs.getString("priority"),
+							rs.getBoolean("completed"));
+					taskList.add(task);
+				}
+			}
+			
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("findTasks：DBの処理中に例外が発生しました", e);
+		}
+		
+		return taskList;
+	}
+	
+	/**
+	 * appendWhereメソッド
+	 * 一覧の取得と件数の数え方で、同じ WHERE を使う（件数とページの中身がずれないように）
+	 */
+	private static void appendWhere(StringBuilder sql, TaskQuery query) {
+		sql.append(" WHERE user_id = ?");
 		if (query.completedFilter() != null) {
 			sql.append(" AND completed = ?");
 		}
 		if (query.priorityFilter() != null) {
 			sql.append(" AND priority = ?");
 		}
-		sql.append(" ORDER BY ").append(query.orderBy());
-		
-		// プールから接続を借りる（try を抜けると、自動でプールに返す）
-		try (Connection conn = ConnectionPool.getConnection()) {
-			
-			PreparedStatement pStmt = conn.prepareStatement(sql.toString());
-			
-			// プレースホルダーに入れる値を挿入してSELECT文を完成させる(SQLインジェクション対策)
-			int i = 1;
-			pStmt.setString(i++, userId);
-			if (query.completedFilter() != null) {
-				pStmt.setBoolean(i++, query.completedFilter());
-			}
-			if (query.priorityFilter() != null) {
-				pStmt.setString(i++, query.priorityFilter());
-			}
-			
-			// SELECT文を実行し、結果票を取得
-			ResultSet rs = pStmt.executeQuery();
-			
-			while (rs.next()) {
-				// ユーザ情報の検索結果がある場合、Taskインスタンスを生成し、ArrayListに格納する
-				Task task = new Task(rs.getInt("task_id"), 
-						rs.getString("user_id"), 
-						rs.getString("title"), 
-						rs.getString("contents"), 
-						new java.util.Date(rs.getDate("deadline").getTime()), 
-						rs.getString("priority"),
-						rs.getBoolean("completed"));
-				taskList.add(task);
-			}
-			
-		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
-			throw new DataAccessException("getAllTasks：DBの処理中に例外が発生しました", e);
+	}
+	
+	/**
+	 * bindWhereメソッド
+	 * appendWhere で作った ? に、値を入れる
+	 * @return 次に値を入れる ? の番号
+	 */
+	private static int bindWhere(PreparedStatement pStmt, String userId, TaskQuery query) throws SQLException {
+		int i = 1;
+		pStmt.setString(i++, userId);
+		if (query.completedFilter() != null) {
+			pStmt.setBoolean(i++, query.completedFilter());
 		}
-		
-		return taskList;
+		if (query.priorityFilter() != null) {
+			pStmt.setString(i++, query.priorityFilter());
+		}
+		return i;
 	}
 	
 	

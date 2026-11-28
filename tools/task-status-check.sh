@@ -54,11 +54,12 @@ post() {
 }
 
 # 完了／未完了を切り替え、「ステータスコード（リダイレクトなら → 先）」を返す（$1=Cookieファイル, $2=タスクID, $3=true/false）
+# 戻り先には、一覧の条件とページが付く（例：TaskMenuServlet?sort=...&page=1。#20）ので、? 以降は見ない
 set_status() {
 	local t; t="$(token "$1")"
 	curl -s -o /dev/null -w '%{http_code}%{redirect_url}' -b "$1" -c "$1" -A 'task-status-check' -X POST "$BASE/CompleteTaskServlet" \
 		--data-urlencode "csrfToken=$t" --data-urlencode "taskId=$2" --data-urlencode "completed=$3" \
-		| sed -E 's#^302.*/TaskMenuServlet$#302 一覧へ#'
+		| sed -E 's#^302.*/TaskMenuServlet(\?.*)?$#302 一覧へ#'
 }
 
 register() {

@@ -33,4 +33,25 @@ class CompleteTaskServletTest {
 	void missing() {
 		assertNull(CompleteTaskServlet.parseCompleted(null));
 	}
+
+	@Test
+	@DisplayName("切り替えた後は、同じ条件・ページの一覧に戻る")
+	void redirectKeepsQuery() {
+		assertEquals("TaskMenuServlet?sort=priority&status=incomplete&priority=all&page=3",
+				CompleteTaskServlet.taskMenuUrl("priority", "incomplete", "all", "3"));
+	}
+
+	@Test
+	@DisplayName("条件が無ければ、既定の条件の1ページ目に戻る")
+	void redirectDefaults() {
+		assertEquals("TaskMenuServlet?sort=deadline_asc&status=all&priority=all&page=1",
+				CompleteTaskServlet.taskMenuUrl(null, null, null, null));
+	}
+
+	@Test
+	@DisplayName("おかしな値（ほかのサイトのURL・改行など）は、リダイレクト先のURLに入らない")
+	void redirectIgnoresInvalid() {
+		assertEquals("TaskMenuServlet?sort=deadline_asc&status=all&priority=all&page=1",
+				CompleteTaskServlet.taskMenuUrl("//evil.example.com", "all\r\nSet-Cookie: a=b", "https://evil.example.com", "2\r\nLocation: x"));
+	}
 }

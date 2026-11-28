@@ -6,10 +6,13 @@
  *   taskId    ：切り替えるタスクのID
  *   completed ：true（完了にする）・false（未完了に戻す）
  * 切り替えたら、タスク一覧にリダイレクトする（再読み込みで、同じPOSTが送り直されないように）
+ *   sort・status・priority・page：切り替える前の一覧の条件とページ（#20）。リダイレクト先で、同じ一覧に戻す
  *
  * 安全のために
  *   ・データを変更する操作なので、POSTでだけ受け付ける（CSRFトークンは CsrfTokenFilter が確認する）
  *   ・他のユーザーのタスクは変更できない（SQLの条件に user_id を入れる。見つからなければ404）
+ *   ・リダイレクト先は TaskMenuServlet に決めておき、条件は選択肢にある値・数字だけを付ける
+ *     （受け取った文字列をそのままURLに入れない。ほかのサイトへ飛ばされたり、ヘッダーを書き換えられたりしないように）
  *   ・ログインが必要なページなので、LoginCheckFilter が、ログインしていない人をトップページへ戻す
  */
 package servlet;
@@ -23,6 +26,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import dao.TasksDAO;
+import model.Pagination;
+import model.TaskQuery;
 import model.User;
 
 @WebServlet("/CompleteTaskServlet")
@@ -69,8 +74,20 @@ public class CompleteTaskServlet extends HttpServlet {
 			return;
 		}
 
-		// タスク一覧へリダイレクトする（PRG：Post / Redirect / Get）
-		response.sendRedirect("TaskMenuServlet");
+		// タスク一覧へリダイレクトする（PRG：Post / Redirect / Get）。切り替える前と同じ条件・ページに戻す
+		response.sendRedirect(taskMenuUrl(request.getParameter("sort"), request.getParameter("status"),
+				request.getParameter("priority"), request.getParameter("page")));
+	}
+
+	/**
+	 * taskMenuUrlメソッド
+	 * リダイレクト先のURLを作る（#20）
+	 * 条件は TaskQuery の選択肢にある値だけ、ページは数字だけにするので、受け取った文字列はURLに入らない
+	 * @return 例："TaskMenuServlet?sort=priority&status=all&priority=all&page=2"
+	 */
+	static String taskMenuUrl(String sort, String status, String priority, String page) {
+		return "TaskMenuServlet?" + TaskQuery.of(sort, status, priority).getQueryString()
+				+ "&page=" + Pagination.parsePage(page);
 	}
 
 	/**

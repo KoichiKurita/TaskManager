@@ -62,7 +62,14 @@
 		<a href="TaskMenuServlet">条件を元に戻す</a>
 	</form>
 	
-	<p><c:out value="${taskList.size()}" />件</p>
+	<%-- 件数とページ（#20） --%>
+	<p>
+		全<c:out value="${pagination.totalCount}" />件
+		<c:if test="${pagination.totalCount > 0}">
+			中 <c:out value="${pagination.from}" />〜<c:out value="${pagination.to}" />件目を表示
+			（<c:out value="${pagination.page}" /> / <c:out value="${pagination.totalPages}" />ページ）
+		</c:if>
+	</p>
 	
 	<c:if test="${empty taskList}">
 		<p>条件に合うタスクはありません。</p>
@@ -82,13 +89,19 @@
 		
 		<c:forEach var="task" items="${taskList}">
 			<%-- 完了したタスクは、灰色で表示する --%>
-			<tr style="${task.completed ? 'color: gray;' : ''}">
+			<%-- 色は style.css の .task-completed で指定する（style属性にEL式を書くと、VS CodeがCSSの誤りとして表示するため） --%>
+			<tr class="${task.completed ? 'task-completed' : ''}">
 				<%-- 完了／未完了の切り替え（データを変更する操作なので、POSTで送り、CSRF対策のトークンを付ける） --%>
 				<td align="center">
 					<form action="CompleteTaskServlet" method="post" style="display: inline;">
 						<input type="hidden" name="taskId" value="${task.taskId}">
 						<input type="hidden" name="completed" value="${!task.completed}">
 						<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+						<%-- 切り替えた後に、同じ条件・ページの一覧へ戻るため（#20） --%>
+						<input type="hidden" name="sort" value="${query.sort}">
+						<input type="hidden" name="status" value="${query.status}">
+						<input type="hidden" name="priority" value="${query.priority}">
+						<input type="hidden" name="page" value="${pagination.page}">
 						<c:choose>
 							<c:when test="${task.completed}">完了<br><button type="submit">未完了に戻す</button></c:when>
 							<c:otherwise>未完了<br><button type="submit">完了にする</button></c:otherwise>
@@ -135,6 +148,24 @@
 			</tr>
 		</c:forEach>
 	</table>
+	
+	<%-- ページ移動（並び替え・絞り込みの条件を引き継ぐ。#20） --%>
+	<c:if test="${pagination.totalPages > 1}">
+		<p class="pagination">
+			<c:if test="${pagination.hasPrevious}">
+				<a href="TaskMenuServlet?${query.queryString}&page=${pagination.page - 1}">&lt; 前へ</a>
+			</c:if>
+			<c:forEach var="number" items="${pagination.pageNumbers}">
+				<c:choose>
+					<c:when test="${number == pagination.page}"><strong><c:out value="${number}" /></strong></c:when>
+					<c:otherwise><a href="TaskMenuServlet?${query.queryString}&page=${number}"><c:out value="${number}" /></a></c:otherwise>
+				</c:choose>
+			</c:forEach>
+			<c:if test="${pagination.hasNext}">
+				<a href="TaskMenuServlet?${query.queryString}&page=${pagination.page + 1}">次へ &gt;</a>
+			</c:if>
+		</p>
+	</c:if>
 	
 	<br>
 	
