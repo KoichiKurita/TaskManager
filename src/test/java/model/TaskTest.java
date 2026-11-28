@@ -58,6 +58,14 @@ class TaskTest {
 	}
 
 	@Test
+	@DisplayName("新しく作ったタスクは未完了。DBから読み込んだタスクは、完了／未完了の状態を持つ（#18）")
+	void completed() {
+		assertFalse(new Task("aliceuser01", "タスク", "内容", new Date(), "高").isCompleted(), "新しいタスク");
+		assertTrue(new Task(1, "aliceuser01", "タスク", "内容", new Date(), "高", true).isCompleted(), "完了");
+		assertFalse(new Task(1, "aliceuser01", "タスク", "内容", new Date(), "高", false).isCompleted(), "未完了");
+	}
+
+	@Test
 	@DisplayName("期限が無くても、例外にならない（残り日数は0。入力チェックでエラーにする）")
 	void noDeadline() {
 		assertEquals(0, new Task("aliceuser01", "タスク", "内容", null, "高").getDaysLeft());

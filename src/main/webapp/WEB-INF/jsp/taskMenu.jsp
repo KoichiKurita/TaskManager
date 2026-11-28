@@ -37,6 +37,7 @@
 	
 	<table border="1">
 		<tr>
+			<th>状態</th>
 			<th>タスク名</th>
 			<th>タスク内容</th>
 			<th>期限</th>
@@ -47,12 +48,29 @@
 		</tr>
 		
 		<c:forEach var="task" items="${taskList}">
-			<tr>
+			<%-- 完了したタスクは、灰色で表示する --%>
+			<tr style="${task.completed ? 'color: gray;' : ''}">
+				<%-- 完了／未完了の切り替え（データを変更する操作なので、POSTで送り、CSRF対策のトークンを付ける） --%>
+				<td align="center">
+					<form action="CompleteTaskServlet" method="post" style="display: inline;">
+						<input type="hidden" name="taskId" value="${task.taskId}">
+						<input type="hidden" name="completed" value="${!task.completed}">
+						<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+						<c:choose>
+							<c:when test="${task.completed}">完了<br><button type="submit">未完了に戻す</button></c:when>
+							<c:otherwise>未完了<br><button type="submit">完了にする</button></c:otherwise>
+						</c:choose>
+					</form>
+				</td>
 				<td><c:out value="${task.title}" /></td>
 				<td><c:out value="${task.contents}" /></td>
 				<td align="center"><fmt:formatDate value="${task.deadline}" pattern="yyyy年MM月dd日"/></td>
 				
 				<c:choose>
+					<%-- 完了したタスクは、残り日数を表示しない --%>
+					<c:when test="${task.completed}">
+						<td align="center">－</td>
+					</c:when>
 					<c:when test="${5 <= task.daysLeft && task.daysLeft <= 10 }">
 						<td align="center" style="color: white; background-color: orange;"><c:out value="${task.daysLeft}" />日</td>
 					</c:when>

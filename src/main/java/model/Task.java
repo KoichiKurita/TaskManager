@@ -27,6 +27,7 @@ public class Task implements Serializable {
 	private Date deadline;		// タスクの期限
 	private String priority;	// タスクの優先度（高・中・低）
 	private int daysLeft;		// 残りの日数
+	private boolean completed;	// 完了していればtrue（#18）
 	
 	public Task() {}
 	
@@ -38,6 +39,14 @@ public class Task implements Serializable {
 		this.deadline = deadline;
 		this.priority = priority;
 		this.daysLeft = this.calcDaysLeft();
+	}
+	
+	/**
+	 * コンストラクタ（DBから読み込んだタスク用。完了／未完了の状態を含む）
+	 */
+	public Task(int taskId, String userId, String title, String contents, Date deadline, String priority, boolean completed) {
+		this(taskId, userId, title, contents, deadline, priority);
+		this.completed = completed;
 	}
 	
 	public Task(String userId, String title, String contents, Date deadline, String priority) {
@@ -75,6 +84,10 @@ public class Task implements Serializable {
 	
 	public int getDaysLeft() {
 		return daysLeft;
+	}
+
+	public boolean isCompleted() {
+		return completed;
 	}
 
 	

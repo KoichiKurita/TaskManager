@@ -26,6 +26,7 @@ CREATE TABLE `tasks` (
   `contents` text,
   `deadline` date DEFAULT NULL,
   `priority` char(10) DEFAULT NULL,
+  `completed` tinyint(1) NOT NULL DEFAULT '0' COMMENT '完了なら1、未完了なら0',
   PRIMARY KEY (`task_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -48,4 +49,3 @@ CREATE TABLE `visitors` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
-
