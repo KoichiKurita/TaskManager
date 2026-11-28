@@ -109,7 +109,7 @@ check "3ページ目は 21〜23" "$(range 21 23)" "$(shown "$JAR_A" "?page=3")"
 check "全ページを合わせると、重複も抜けも無い" "$(range 1 23)" \
 	"$(for p in 1 2 3; do shown "$JAR_A" "?page=$p"; echo; done | tr '\n' ' ' | tr -s ' ' | sed 's/ $//')"
 check "件数の表示" "あり" \
-	"$(page_html "$JAR_A" "?page=3" | tr -d '\t\n ' | grep -q '全23件中21〜23件目を表示（3/3ページ）' && echo あり || echo なし)"
+	"$(grep -q '全23件中21〜23件目を表示（3/3ページ）' <<<"$(page_html "$JAR_A" "?page=3" | tr -d '\t\n ')" && echo あり || echo なし)"
 
 echo
 echo "[おかしなページ番号]"
@@ -123,7 +123,7 @@ echo
 echo "[条件の引き継ぎ]"
 check "期限が遠い順の2ページ目は 13〜04" "$(range 13 4)" "$(shown "$JAR_A" "?sort=deadline_desc&page=2")"
 check "期限が遠い順の1ページ目の「次へ」は、並び順を引き継ぐ" "あり" \
-	"$(page_html "$JAR_A" "?sort=deadline_desc" | grep -q 'href="TaskMenuServlet?sort=deadline_desc&status=all&priority=all&page=2">次へ' && echo あり || echo なし)"
+	"$(grep -q 'href="TaskMenuServlet?sort=deadline_desc&status=all&priority=all&page=2">次へ' <<<"$(page_html "$JAR_A" "?sort=deadline_desc")" && echo あり || echo なし)"
 # 01〜05 を完了にする（未完了は 06〜23 の18件 → 2ページ）
 for i in 01 02 03 04 05; do
 	id="$(db_value "SELECT task_id FROM tasks WHERE user_id = '$USER_A' AND title = 'pageitem$i'")"
@@ -146,9 +146,9 @@ Set-Cookie: a=b" --data-urlencode "page=https://evil.example.com")"
 echo
 echo "[ほかのユーザー]"
 check "ほかのユーザーのタスク（X）は、件数にも入らない" "あり" \
-	"$(page_html "$JAR_A" "" | tr -d '\t\n ' | grep -q '全23件中1〜10件目を表示（1/3ページ）' && echo あり || echo なし)"
+	"$(grep -q '全23件中1〜10件目を表示（1/3ページ）' <<<"$(page_html "$JAR_A" "" | tr -d '\t\n ')" && echo あり || echo なし)"
 check "1ページに収まるときは、ページ移動を出さない" "なし" \
-	"$(page_html "$JAR_B" "" | grep -q 'class="pagination"' && echo あり || echo なし)"
+	"$(grep -q 'class="pagination"' <<<"$(page_html "$JAR_B" "")" && echo あり || echo なし)"
 
 echo
 if [[ "$FAILED" == 0 ]]; then
