@@ -56,9 +56,8 @@ public class UsersDAO {
 				return true;
 			} 
 			
-		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			log.error("checkUser：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("checkUser：DBの処理中に例外が発生しました", e);
 		}
 		
 		return false;
@@ -95,8 +94,8 @@ public class UsersDAO {
 				}
 			}
 			
-		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			log.error("findPassWordHash：DBの処理中に例外が発生しました", e);
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("findPassWordHash：DBの処理中に例外が発生しました", e);
 		}
 		
 		return null;
@@ -139,9 +138,8 @@ public class UsersDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("createUser：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("createUser：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
@@ -184,9 +182,8 @@ public class UsersDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("editUser：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("editUser：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
@@ -227,9 +224,8 @@ public class UsersDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("editPassWord：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("editPassWord：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
@@ -269,9 +265,8 @@ public class UsersDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("deleteUser：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("deleteUser：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
