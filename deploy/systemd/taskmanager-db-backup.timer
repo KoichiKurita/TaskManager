@@ -1,0 +1,21 @@
+# ------------------------------------------------------------------
+# taskmanager-db-backup.timer
+# taskmanager-db-backup.service を、毎日決まった時刻に実行する（#68）
+#
+# 置き場所：/etc/systemd/system/taskmanager-db-backup.timer
+# 次に実行される時刻は、systemctl list-timers taskmanager-db-backup.timer で確かめられる
+# ------------------------------------------------------------------
+
+[Unit]
+Description=Daily TaskManager DB backup
+
+[Timer]
+# 毎日 4:00（日本時間）。利用者の少ない時間帯にする
+OnCalendar=*-*-* 04:00:00 Asia/Tokyo
+# 0〜10分ずらして実行する（決まった時刻に、ほかの定期処理と重ならないように）
+RandomizedDelaySec=10min
+# サーバーが止まっていて実行できなかった場合は、起動したあとに実行する
+Persistent=true
+
+[Install]
+WantedBy=timers.target
