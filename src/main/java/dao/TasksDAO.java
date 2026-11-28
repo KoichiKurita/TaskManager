@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import model.Task;
+import model.TaskQuery;
 
 public class TasksDAO {
 
@@ -32,18 +33,44 @@ public class TasksDAO {
 	 * @return データベースから取得したタスク一覧
 	 */
 	public List<Task> getAllTasks(String userId) {
+		return getAllTasks(userId, TaskQuery.DEFAULT);
+	}
+	
+	/**
+	 * getAllTasksメソッド（並び替え・絞り込みの条件つき。#19）
+	 * @param userId ユーザID
+	 * @param query 並び替え・絞り込みの条件
+	 * @return 条件に合うタスク一覧
+	 */
+	public List<Task> getAllTasks(String userId, TaskQuery query) {
 		
 		List<Task> taskList = new ArrayList<>();
+		
+		// SELECT文を組み立てる
+		// 絞り込みの値は ? で渡す。ORDER BY は TaskQuery が決めておいた文字列だけを使う（画面から受け取った文字列は入れない）
+		StringBuilder sql = new StringBuilder("SELECT * FROM tasks WHERE user_id = ?");
+		if (query.completedFilter() != null) {
+			sql.append(" AND completed = ?");
+		}
+		if (query.priorityFilter() != null) {
+			sql.append(" AND priority = ?");
+		}
+		sql.append(" ORDER BY ").append(query.orderBy());
 		
 		// プールから接続を借りる（try を抜けると、自動でプールに返す）
 		try (Connection conn = ConnectionPool.getConnection()) {
 			
-			// SELECT文を準備
-			String sql = "SELECT * FROM tasks WHERE user_id = ?";
-			PreparedStatement pStmt = conn.prepareStatement(sql);
+			PreparedStatement pStmt = conn.prepareStatement(sql.toString());
 			
 			// プレースホルダーに入れる値を挿入してSELECT文を完成させる(SQLインジェクション対策)
-			pStmt.setString(1, userId);
+			int i = 1;
+			pStmt.setString(i++, userId);
+			if (query.completedFilter() != null) {
+				pStmt.setBoolean(i++, query.completedFilter());
+			}
+			if (query.priorityFilter() != null) {
+				pStmt.setString(i++, query.priorityFilter());
+			}
 			
 			// SELECT文を実行し、結果票を取得
 			ResultSet rs = pStmt.executeQuery();

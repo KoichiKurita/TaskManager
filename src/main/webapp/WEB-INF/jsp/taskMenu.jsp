@@ -35,6 +35,39 @@
 	
 	<h2>タスク一覧</h2>
 	
+	<%-- 並び替え・絞り込み（データを変更しないので GET で送る。条件がURLに入るので、ブックマークもできる） --%>
+	<form action="TaskMenuServlet" method="get">
+		<label>並び順：
+			<select name="sort">
+				<c:forEach var="option" items="${sortOptions}">
+					<option value="${option.key}" ${option.key == query.sort ? 'selected' : ''}><c:out value="${option.value}" /></option>
+				</c:forEach>
+			</select>
+		</label>
+		<label>状態：
+			<select name="status">
+				<c:forEach var="option" items="${statusOptions}">
+					<option value="${option.key}" ${option.key == query.status ? 'selected' : ''}><c:out value="${option.value}" /></option>
+				</c:forEach>
+			</select>
+		</label>
+		<label>優先度：
+			<select name="priority">
+				<c:forEach var="option" items="${priorityOptions}">
+					<option value="${option.key}" ${option.key == query.priority ? 'selected' : ''}><c:out value="${option.value}" /></option>
+				</c:forEach>
+			</select>
+		</label>
+		<button type="submit">表示</button>
+		<a href="TaskMenuServlet">条件を元に戻す</a>
+	</form>
+	
+	<p><c:out value="${taskList.size()}" />件</p>
+	
+	<c:if test="${empty taskList}">
+		<p>条件に合うタスクはありません。</p>
+	</c:if>
+	
 	<table border="1">
 		<tr>
 			<th>状態</th>

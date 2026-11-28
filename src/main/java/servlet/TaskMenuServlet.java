@@ -17,6 +17,7 @@ import javax.servlet.http.HttpSession;
 
 import model.GetAllTasksLogic;
 import model.Task;
+import model.TaskQuery;
 import model.User;
 
 /**
@@ -47,9 +48,16 @@ public class TaskMenuServlet extends HttpServlet {
 		HttpSession session = request.getSession();
 		User loginUser = (User)session.getAttribute("user");
 		
+		// 並び替え・絞り込みの条件を受け取る（選択肢に無い値は、既定の値になる。#19）
+		TaskQuery query = TaskQuery.of(request.getParameter("sort"), request.getParameter("status"), request.getParameter("priority"));
+		request.setAttribute("query", query);
+		request.setAttribute("sortOptions", TaskQuery.sortOptions());
+		request.setAttribute("statusOptions", TaskQuery.statusOptions());
+		request.setAttribute("priorityOptions", TaskQuery.priorityOptions());
+		
 		// タスク一覧を取得し、セッションスコープに保存する
 		GetAllTasksLogic bo = new GetAllTasksLogic();
-		List<Task> taskList = bo.execute(loginUser.getUserId());
+		List<Task> taskList = bo.execute(loginUser.getUserId(), query);
 		session.setAttribute("taskList", taskList);
 		
 		// taskMenu.jspへフォワードする
