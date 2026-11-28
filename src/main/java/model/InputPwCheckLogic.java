@@ -67,8 +67,10 @@ public class InputPwCheckLogic {
 		
 		
 		// 空白を含むかチェックする
-		// 判定パターン文字列
-		Pattern pSpace = Pattern.compile("\s+");
+		// 判定パターン文字列（正規表現の \s は、Javaの文字列では "\\s" と書く）
+		// "\s" と書くと、Java 15以降は「半角スペース1文字」という意味になり、タブや改行を判定できない
+		// UNICODE_CHARACTER_CLASS を付けると、全角スペースも空白として判定する
+		Pattern pSpace = Pattern.compile("\\s", Pattern.UNICODE_CHARACTER_CLASS);
 		
 		// パスワードに空白を含むか判定
 		Matcher mSpacePassWord = pSpace.matcher(passWord);

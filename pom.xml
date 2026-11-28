@@ -14,7 +14,7 @@
 
 	<groupId>io.github.koichikurita</groupId>
 	<artifactId>TaskManager</artifactId>
-	<version>1.2.0</version>
+	<version>1.3.0-SNAPSHOT</version>
 	<packaging>war</packaging>
 
 	<name>TaskManager</name>
@@ -28,6 +28,9 @@
 
 		<!-- ビルド元のコミットID（GitHub Actionsで上書きする。手元でのビルドは local） -->
 		<git.sha>local</git.sha>
+
+		<!-- テストに使う JUnit 5 のバージョン -->
+		<junit.version>5.11.4</junit.version>
 	</properties>
 
 	<dependencies>
@@ -51,6 +54,14 @@
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
 			<version>8.0.33</version>
+		</dependency>
+
+		<!-- JUnit 5（テストのときだけ使うので WAR には含めない = test） -->
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -81,6 +92,13 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-war-plugin</artifactId>
 				<version>3.4.0</version>
+			</plugin>
+			<!-- src/test/java のテストを実行する（mvn test・mvn package・mvn verify のときに自動で実行される） -->
+			<!-- テストが1つでも失敗すると、ビルドが失敗し、WARは作られない -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.5.2</version>
 			</plugin>
 		</plugins>
 	</build>
