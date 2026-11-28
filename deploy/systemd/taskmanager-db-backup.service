@@ -1,0 +1,34 @@
+# ------------------------------------------------------------------
+# taskmanager-db-backup.service
+# TaskManager のDBのバックアップを1回実行する（#68）
+#
+# 置き場所：/etc/systemd/system/taskmanager-db-backup.service
+# 毎日の実行は taskmanager-db-backup.timer が行う。手動で実行するときは
+#   sudo systemctl start taskmanager-db-backup.service
+# 結果は journald に残る（見るときは journalctl -u taskmanager-db-backup）
+# ------------------------------------------------------------------
+
+[Unit]
+Description=TaskManager DB backup (mysqldump)
+# MySQL が動いているときに実行する（MySQL が止まっていれば、バックアップは失敗として記録される）
+After=mysqld.service
+
+[Service]
+# 1回実行して終わる処理
+Type=oneshot
+ExecStart=/usr/local/bin/taskmanager-db-backup.sh
+
+# 守りの設定（バックアップに必要の無いことはさせない）
+#   ProtectSystem=strict：ファイルシステム全体を読み取り専用にし、ReadWritePaths だけ書き込めるようにする
+#   ProtectHome         ：/home・/root を見えなくする
+#   PrivateTmp          ：/tmp をほかのサービスと共有しない
+#   NoNewPrivileges     ：起動したプログラムが、さらに権限を得られないようにする
+ProtectSystem=strict
+ReadWritePaths=/var/backups/taskmanager
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+# ほかの処理の邪魔をしないように、CPUとディスクの優先度を下げる
+Nice=10
+IOSchedulingClass=idle
