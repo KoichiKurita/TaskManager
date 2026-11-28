@@ -21,6 +21,11 @@ public class InputPwCheckLogic {
 		// パスワードに関するエラーメッセージを格納するArrayList
 		ArrayList<String> passWordErrorMessages = new ArrayList<>();
 		
+		// 入力されていない（パラメータが無い）場合は、空文字として扱う
+		if (passWord == null) {
+			passWord = "";
+		}
+		
 		
 		// パスワードの入力チェックを行う
 		

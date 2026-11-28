@@ -97,6 +97,14 @@ public class EditPassWordServlet extends HttpServlet {
 		String newPassWord = request.getParameter("new-pass-word");
 		String newPassWordConfirm = request.getParameter("new-pass-word-confirm");
 		
+		// 新しいパスワードの入力チェックを行う
+		// パスワードの入力チェックは、エスケープする前の値で行う
+		// （エスケープすると & が &amp; の5文字になるなど、文字数が変わってしまうため。#45）
+		// ハッシュ化は、今までどおりエスケープした後の値で行う（保存済みのハッシュ値と照合できるように）
+		InputPwCheckLogic iptPwChkLgcBo = new InputPwCheckLogic();
+		ArrayList<String> newPwErrorMessageList = iptPwChkLgcBo.execute(newPassWord);
+		ArrayList<String> newPwConfirmErrorMessageList = iptPwChkLgcBo.execute(newPassWordConfirm);
+		
 		// ユーザID, パスワードに含まれるHTML特殊文字をエスケープする
 		EscapeCharacterLogic ecpCharLgcBo = new EscapeCharacterLogic();
 		currentPassWord = ecpCharLgcBo.execute(currentPassWord);
@@ -107,11 +115,7 @@ public class EditPassWordServlet extends HttpServlet {
 		HttpSession session = request.getSession();
 		User loginUser = (User)session.getAttribute("user");
 		
-		// 新しいパスワードの入力チェックを行う
-		InputPwCheckLogic iptPwChkLgcBo = new InputPwCheckLogic();
 		ArrayList<String> CurrentPwErrorMessageList = new ArrayList<>();
-		ArrayList<String> newPwErrorMessageList = iptPwChkLgcBo.execute(newPassWord);
-		ArrayList<String> newPwConfirmErrorMessageList = iptPwChkLgcBo.execute(newPassWordConfirm);
 		
 		HashMap<String, ArrayList<String>> errorMessageMap = new HashMap<>();
 		

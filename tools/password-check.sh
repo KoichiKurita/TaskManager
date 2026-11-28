@@ -8,6 +8,7 @@
 #   2. DBに旧方式の値が残っていても、その値ではログインできないこと（旧方式の照合を削除したため）
 #   3. ログイン中にログイン画面を開いても、パスワードがHTMLに埋め込まれないこと
 #   4. パスワード変更で、現在のパスワードをDBのハッシュ値と照合していること
+#   5. & などの記号を含むパスワードの文字数を、エスケープする前の文字数で数えること（#45）
 #
 # 使い方
 #   docker compose up -d --build
@@ -21,6 +22,8 @@ BASE="${1:-http://localhost:8080/TaskManager}"
 PASS='Passw0rd!'
 NEW_USER="pwcheck$(date +%s)"			# このスクリプトで新しく作るユーザー
 LEGACY_USER="pwlegacy$(date +%s)"		# 旧方式の値を入れて確認するユーザー
+AMP_USER="pwamp$(date +%s)"				# & を含むパスワードで登録するユーザー
+AMP_PASS='Pa&&&&&0rd!x'					# 12文字（エスケープすると & が &amp; になり、32文字になる）
 NEW_PASS='N3w-Passw0rd!'
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -71,10 +74,11 @@ login_status() {
 echo "対象：$BASE"
 echo
 
-# 新規登録する（$1=Cookieファイル, $2=ユーザーID）
+# 新規登録する（$1=Cookieファイル, $2=ユーザーID, $3=パスワード（省略すると $PASS））
 register() {
+	local pw="${3:-$PASS}"
 	post "$1" "$BASE/RegisterUserServlet" --data-urlencode "user-ID=$2" \
-		--data-urlencode "pass-word=$PASS" --data-urlencode "pass-word-confirm=$PASS" >/dev/null
+		--data-urlencode "pass-word=$pw" --data-urlencode "pass-word-confirm=$pw" >/dev/null
 	post "$1" "$BASE/RegisterUserServlet" --data-urlencode "action=register" >/dev/null
 }
 
@@ -119,6 +123,13 @@ post "$JAR" "$BASE/EditPassWordServlet" --data-urlencode "action=register" >/dev
 check "変更後のパスワードでログインできる" 200 "$(login_status "$NEW_USER" "$NEW_PASS")"
 check "変更前のパスワードではログインできない" 302 "$(login_status "$NEW_USER" "$PASS")"
 check "変更後の保存方式" "新方式" "$(stored_format "$NEW_USER")"
+
+# ---- 5. & を含むパスワードの文字数（#45） ----
+echo
+echo "[& を含むパスワード（$AMP_USER）]"
+register "$WORK/amp.txt" "$AMP_USER" "$AMP_PASS"
+check "& を5つ含む12文字のパスワードで、登録できる" "新方式" "$(stored_format "$AMP_USER")"
+check "そのパスワードで、ログインできる" 200 "$(login_status "$AMP_USER" "$AMP_PASS")"
 
 echo
 if [[ "$FAILED" == 0 ]]; then
