@@ -16,6 +16,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 import model.GetAllTasksLogic;
+import model.Pagination;
 import model.Task;
 import model.TaskQuery;
 import model.User;
@@ -55,10 +56,15 @@ public class TaskMenuServlet extends HttpServlet {
 		request.setAttribute("statusOptions", TaskQuery.statusOptions());
 		request.setAttribute("priorityOptions", TaskQuery.priorityOptions());
 		
-		// タスク一覧を取得し、セッションスコープに保存する
+		// 条件に合うタスクの件数から、表示するページを決める（#20）
 		GetAllTasksLogic bo = new GetAllTasksLogic();
-		List<Task> taskList = bo.execute(loginUser.getUserId(), query);
-		session.setAttribute("taskList", taskList);
+		Pagination pagination = Pagination.of(request.getParameter("page"), bo.count(loginUser.getUserId(), query));
+		request.setAttribute("pagination", pagination);
+		
+		// 表示するページのタスクだけを取得し、リクエストスコープに保存する
+		// （この画面でだけ使うので、セッションには保存しない）
+		List<Task> taskList = bo.execute(loginUser.getUserId(), query, pagination);
+		request.setAttribute("taskList", taskList);
 		
 		// taskMenu.jspへフォワードする
 		RequestDispatcher dispatcher = request.getRequestDispatcher("WEB-INF/jsp/taskMenu.jsp");

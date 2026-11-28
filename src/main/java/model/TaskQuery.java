@@ -87,6 +87,16 @@ public final class TaskQuery {
 		return priority;
 	}
 
+	/**
+	 * getQueryStringメソッド
+	 * ページ番号のリンクや、完了の切り替え後のリダイレクトで、今の条件を引き継ぐためのクエリ文字列（#20）
+	 * 値は選択肢（英小文字と _ だけ）から選んだものなので、URLエンコードしなくてもそのまま使える
+	 * @return 例："sort=priority&status=incomplete&priority=all"
+	 */
+	public String getQueryString() {
+		return "sort=" + sort + "&status=" + status + "&priority=" + priority;
+	}
+
 	/** 並び順の選択肢（値 → 画面に出す名前） */
 	public static Map<String, String> sortOptions() {
 		Map<String, String> options = new LinkedHashMap<>();

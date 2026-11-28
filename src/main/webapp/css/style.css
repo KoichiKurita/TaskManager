@@ -54,3 +54,14 @@
 #delete-btn:hover {
   color: #d90429
 }
+
+/* 完了したタスクの行（taskMenu.jsp） */
+.task-completed {
+  color: gray;
+}
+
+/* タスク一覧のページ移動（taskMenu.jsp） */
+.pagination a,
+.pagination strong {
+  margin: 0 4px;
+}
