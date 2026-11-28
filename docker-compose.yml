@@ -1,0 +1,48 @@
+# docker-compose.yml
+# ローカル開発環境（Tomcat 9 + MySQL 8）
+#
+#   起動        : docker compose up -d --build
+#   アプリ      : http://localhost:8080/TaskManager/TopPageServlet
+#   ヘルスチェック: http://localhost:8080/TaskManager/health
+#   ログ確認    : docker compose logs -f app
+#   停止        : docker compose down
+#   DBを初期化  : docker compose down -v   （DBのデータも削除される）
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      TZ: Asia/Tokyo
+      MYSQL_ROOT_PASSWORD: rootpass        # ローカル専用のダミー値
+      MYSQL_DATABASE: links_prog_exercise
+      MYSQL_USER: taskmanager
+      MYSQL_PASSWORD: localpass            # ローカル専用のダミー値
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      # 初回起動時に db/init 内のSQLがファイル名順に実行され、テーブルが作られる
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      TZ: Asia/Tokyo
+      # AuthenticationInfo.java が読み込む設定ファイルの場所
+      TASKMANAGER_CONFIG: /config/taskmanager.properties
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker/taskmanager.local.properties:/config/taskmanager.properties:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

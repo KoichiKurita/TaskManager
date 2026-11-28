@@ -1,0 +1,9 @@
+{
+	// このプロジェクトで推奨するVS Code拡張機能（初回に開くとインストールを提案される）
+	"recommendations": [
+		"vscjava.vscode-java-pack",
+		"ms-azuretools.vscode-docker",
+		"github.vscode-github-actions",
+		"redhat.vscode-xml"
+	]
+}
