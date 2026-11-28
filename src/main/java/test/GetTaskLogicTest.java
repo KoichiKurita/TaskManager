@@ -20,6 +20,7 @@ public class GetTaskLogicTest {
 		// TODO 自動生成されたメソッド・スタブ
 		testGetTaskLogicOK();
 		testGetTaskLogicNG();
+		testGetTaskLogicOtherUser();
 	}
 	
 	
@@ -29,7 +30,7 @@ public class GetTaskLogicTest {
 	 */
 	public static void testGetTaskLogicOK() {
 		GetTaskLogic bo = new GetTaskLogic();
-		Task resultTask = bo.execute(2);
+		Task resultTask = bo.execute(2, "Kurita");
 		
 		// 比較用日付
 		Calendar cdate1 = Calendar.getInstance();
@@ -51,14 +52,35 @@ public class GetTaskLogicTest {
 	}
 	
 	
+	/**
+	 * testGetTaskLogicNGメソッド
+	 * データベースに登録されていないタスクを取得できないことを確認する
+	 */
 	public static void testGetTaskLogicNG() {
 		GetTaskLogic bo = new GetTaskLogic();
-		Task resultTask = bo.execute(50);
+		Task resultTask = bo.execute(50, "Kurita");
 		
 		if (resultTask == null) {
 			System.out.println("testGetTaskLogicNG:成功しました");
 		} else {
 			System.out.println("testGetTaskLogicNG:失敗しました");
+		}
+	}
+	
+	
+	/**
+	 * testGetTaskLogicOtherUserメソッド
+	 * 他のユーザーのタスクを取得できないことを確認する（認可チェック）
+	 * タスクID 2 はユーザー「Kurita」のタスク。ユーザー「bar」としては取得できないこと
+	 */
+	public static void testGetTaskLogicOtherUser() {
+		GetTaskLogic bo = new GetTaskLogic();
+		Task resultTask = bo.execute(2, "bar");
+		
+		if (resultTask == null) {
+			System.out.println("testGetTaskLogicOtherUser:成功しました");
+		} else {
+			System.out.println("testGetTaskLogicOtherUser:失敗しました");
 		}
 	}
 }

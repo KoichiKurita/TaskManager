@@ -1,6 +1,6 @@
 /**
  * DeleteTaskLogic.java
- * タスクを削除するBOクラス
+ * ログインユーザーが所有するタスクを削除するBOクラス
  */
 package model;
 
@@ -10,13 +10,14 @@ public class DeleteTaskLogic {
 
 	/**
 	 * executeメソッド
-	 * タスクを削除する
-	 * @param タスク情報
-	 * @return 処理結果
+	 * ログインユーザーが所有するタスクを削除する
+	 * @param taskId 削除対象のタスクID
+	 * @param loginUserId ログインユーザーのユーザID（セッションから取得した値）
+	 * @return 処理結果（他のユーザーのタスクの場合はfalse）
 	 */
-	public boolean execute(int taskId) {
+	public boolean execute(int taskId, String loginUserId) {
 		TasksDAO dao = new TasksDAO();
-		boolean result = dao.deleteTask(taskId);
+		boolean result = dao.deleteTask(taskId, loginUserId);
 		return result;
 	}
 }

@@ -2,6 +2,11 @@
  * DeleteTaskServlet.java
  * タスクの削除を処理するコントロールクラス
  * Getリクエストを受けると、確認画面の表示とタスク削除を実行する
+ *
+ * 認可（アクセス制御）について
+ *   ・ログインユーザーのユーザIDは、必ずセッションから取得する（リクエストの値は信用しない）
+ *   ・タスクの取得・削除は、ログインユーザーが所有するタスクに限定する（DAOのSQLで user_id を条件にする）
+ *   ・他のユーザーのタスクIDを指定された場合は、404（見つからない）を返す
  */
 package servlet;
 
@@ -18,21 +23,11 @@ import javax.servlet.http.HttpSession;
 import model.DeleteTaskLogic;
 import model.GetTaskLogic;
 import model.Task;
+import model.User;
 
-/**
- * Servlet implementation class DeleteTaskServlet
- */
 @WebServlet("/DeleteTaskServlet")
 public class DeleteTaskServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-       
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public DeleteTaskServlet() {
-        super();
-        // TODO Auto-generated constructor stub
-    }
 
 	/**
 	 * doGetメソッド
@@ -40,59 +35,93 @@ public class DeleteTaskServlet extends HttpServlet {
 	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		
+
 		// フォワード先
 		String forwardPath = null;
-		
+
 		// 動作を決定するリクエストパラメータを取得
 		String action = request.getParameter("action");
-		
-		// セッションスコープ
+
+		// セッションスコープからログインユーザーを取得
 		HttpSession session = request.getSession();
-		
-		if (action.equals("confirm")) {
-			
+		User loginUser = (User)session.getAttribute("user");
+
+		if ("confirm".equals(action)) {
 			// タスク削除の確認をリクエストしたとき
-			
-			// 編集対象のタスクのタスクIDをリクエストパラメータから取得する
-			int taskId = Integer.parseInt(request.getParameter("taskId"));
-			
-			// 編集対象のタスクを取得する
+
+			// 削除対象のタスクのタスクIDをリクエストパラメータから取得する
+			Integer taskId = parseTaskId(request.getParameter("taskId"));
+			if (taskId == null) {
+				// タスクIDが無い、または数字でない場合
+				response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+				return;
+			}
+
+			// 削除対象のタスクを、ログインユーザーの所有に限定して取得する
 			GetTaskLogic getTskLgcBo = new GetTaskLogic();
-			Task task = getTskLgcBo.execute(taskId);
-			
+			Task task = getTskLgcBo.execute(taskId, loginUser.getUserId());
+
+			if (task == null) {
+				// 存在しない、または他のユーザーのタスクの場合
+				response.sendError(HttpServletResponse.SC_NOT_FOUND);
+				return;
+			}
+
 			// タスクをセッションスコープに保存
 			session.setAttribute("task", task);
-			
+
 			// タスク削除確認画面(deleteTaskConfirm.jsp)をフォワード先に指定
 			forwardPath = "WEB-INF/jsp/deleteTaskConfirm.jsp";
-		
-		} else if (action.equals("delete")) {
-			
+
+		} else if ("delete".equals(action)) {
 			// タスク削除をリクエストした時
-			
+
 			// セッションスコープに保存されたタスク情報を取得
 			Task deleteTask = (Task)session.getAttribute("task");
-			
-			// タスクを削除する
+
+			if (deleteTask == null) {
+				// 削除対象のタスクが無い場合（確認画面を経由していない）
+				response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+				return;
+			}
+
+			// タスクを削除する（ログインユーザーが所有するタスクのみ削除される）
 			DeleteTaskLogic bo = new DeleteTaskLogic();
-			boolean result = bo.execute(deleteTask.getTaskId());
-			
+			boolean result = bo.execute(deleteTask.getTaskId(), loginUser.getUserId());
+
 			if (result) {
-				// タスクの登録に成功したとき
-				// deleteTaskOK.jspをフォワード先に指定する
+				// タスクの削除に成功したとき
 				forwardPath = "WEB-INF/jsp/deleteTaskOK.jsp";
 			} else {
-				// タスクの登録に失敗したとき
-				// deleteTaskNG.jspをフォワード先に指定
+				// タスクの削除に失敗したとき
 				forwardPath = "WEB-INF/jsp/deleteTaskNG.jsp";
 			}
+
+		} else {
+			// actionが無い、または想定外の値の場合
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
 		}
-		
+
 		// 遷移先へフォワード
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}
 
+	/**
+	 * parseTaskIdメソッド
+	 * リクエストパラメータのタスクIDを数値に変換する
+	 * @param taskIdParam タスクID（文字列）
+	 * @return タスクID（無い、または数字でない場合はnull）
+	 */
+	private Integer parseTaskId(String taskIdParam) {
+		if (taskIdParam == null) {
+			return null;
+		}
+		try {
+			return Integer.valueOf(taskIdParam);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
 }

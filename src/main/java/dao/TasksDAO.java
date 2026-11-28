@@ -76,11 +76,13 @@ public class TasksDAO {
 	
 	/**
 	 * getTaskメソッド
-	 * 1件のタスク情報を取得する
+	 * ログインユーザーが所有する1件のタスク情報を取得する
+	 * 他のユーザーのタスクIDを指定された場合は、取得できない（nullを返す）
 	 * @param taskId タスクID
-	 * @return 1件のタスク情報
+	 * @param loginUserId ログインユーザーのユーザID（必ずセッションから取得した値を渡すこと）
+	 * @return 1件のタスク情報（存在しない、または他のユーザーのタスクの場合はnull）
 	 */
-	public Task getTask(int taskId) {
+	public Task getTask(int taskId, String loginUserId) {
 		
 		Task task = null;
 		
@@ -95,11 +97,13 @@ public class TasksDAO {
 		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
 			
 			// SELECT文を準備
-			String sql = "SELECT * FROM tasks WHERE task_id = ?";
+			// 所有者（user_id）も条件に含め、他のユーザーのタスクを取得できないようにする（認可チェック）
+			String sql = "SELECT * FROM tasks WHERE task_id = ? AND user_id = ?";
 			PreparedStatement pStmt = conn.prepareStatement(sql);
 			
 			// プレースホルダーに入れる値を挿入してSELECT文を完成させる(SQLインジェクション対策)
 			pStmt.setInt(1, taskId);
+			pStmt.setString(2, loginUserId);
 			
 			// SELECT文を実行し、結果票を取得
 			ResultSet rs = pStmt.executeQuery();
@@ -176,11 +180,13 @@ public class TasksDAO {
 	
 	/**
 	 * editTaskメソッド
-	 * 既に登録されているタスクのタイトル、詳細、期限、優先度を修正する
-	 * @param 修正後のタスク情報
+	 * ログインユーザーが所有するタスクのタイトル、詳細、期限、優先度を修正する
+	 * 他のユーザーのタスクIDを指定された場合は、更新されない（falseを返す）
+	 * @param task 修正後のタスク情報
+	 * @param loginUserId ログインユーザーのユーザID（必ずセッションから取得した値を渡すこと）
 	 * @return 修正結果
 	 */
-	public boolean editTask(Task task) {
+	public boolean editTask(Task task, String loginUserId) {
 		
 		// JDBCドライバ読み込み
 		try {
@@ -193,7 +199,8 @@ public class TasksDAO {
 		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
 			
 			// UPDATE文を準備
-			String sql = "UPDATE tasks SET title = ?, contents = ?, deadline = ?, priority = ? WHERE task_id = ?";
+			// 所有者（user_id）も条件に含め、他のユーザーのタスクを更新できないようにする（認可チェック）
+			String sql = "UPDATE tasks SET title = ?, contents = ?, deadline = ?, priority = ? WHERE task_id = ? AND user_id = ?";
 			PreparedStatement pStmt = conn.prepareStatement(sql);
 			
 			// プレースホルダーに入れる値を挿入してUPDATE文を完成させる
@@ -202,11 +209,12 @@ public class TasksDAO {
 			pStmt.setDate(3, new java.sql.Date(task.getDeadline().getTime()));
 			pStmt.setString(4, task.getPriority());
 			pStmt.setInt(5, task.getTaskId());
+			pStmt.setString(6, loginUserId);
 			
 			// UPDATE文を実行
 			int result = pStmt.executeUpdate();
 			
-			if(result != 1) {	// 追加したデータが1件でない場合、登録処理終了
+			if(result != 1) {	// 変更したデータが1件でない場合（存在しない、または他のユーザーのタスク）、処理終了
 				System.out.println("データベースへの変更件数が1件ではありませんでした");
 				System.out.println("処理を終了します");
 				return false;
@@ -225,11 +233,13 @@ public class TasksDAO {
 	
 	/**
 	 * deleteTaskメソッド
-	 * データベースから1件分のタスクを削除する
-	 * @param 削除対象のタスクのタスクID
+	 * ログインユーザーが所有する1件分のタスクをデータベースから削除する
+	 * 他のユーザーのタスクIDを指定された場合は、削除されない（falseを返す）
+	 * @param taskId 削除対象のタスクのタスクID
+	 * @param loginUserId ログインユーザーのユーザID（必ずセッションから取得した値を渡すこと）
 	 * @return 削除結果
 	 */
-	public boolean deleteTask(int taskId) {
+	public boolean deleteTask(int taskId, String loginUserId) {
 		
 		// JDBCドライバ読み込み
 		try {
@@ -242,16 +252,18 @@ public class TasksDAO {
 		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
 			
 			// DELETE文を準備
-			String sql = "DELETE FROM tasks WHERE task_id = ?";
+			// 所有者（user_id）も条件に含め、他のユーザーのタスクを削除できないようにする（認可チェック）
+			String sql = "DELETE FROM tasks WHERE task_id = ? AND user_id = ?";
 			PreparedStatement pStmt = conn.prepareStatement(sql);
 			
 			// プレースホルダーに入れる値を挿入してDELETE文を完成させる
 			pStmt.setInt(1, taskId);
+			pStmt.setString(2, loginUserId);
 			
 			// DELETE文を実行
 			int result = pStmt.executeUpdate();
 			
-			if(result != 1) {	// 削除したデータが1件でない場合、登録処理終了
+			if(result != 1) {	// 削除したデータが1件でない場合（存在しない、または他のユーザーのタスク）、処理終了
 				System.out.println("データベースへの削除件数が1件ではありませんでした");
 				System.out.println("処理を終了します");
 				return false;
