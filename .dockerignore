@@ -1,0 +1,7 @@
+# docker build に送らないファイル（ビルドを速くし、秘密情報を含めないため）
+.git
+target
+build
+.vscode
+.settings
+taskmanager.properties
