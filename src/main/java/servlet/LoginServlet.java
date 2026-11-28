@@ -2,6 +2,10 @@
  * LoginServlet.java
  * Getリクエストを受けると、ログイン画面を表示するコントローラクラス
  * Postリクエストを受けると、ユーザ情報を認証する
+ *
+ * セッション固定攻撃（Session Fixation）への対策
+ *   ログインに成功したら、セッションIDを新しいものに変更する（request.changeSessionId()）。
+ *   攻撃者がログイン前のセッションIDを相手に使わせても、ログイン後はそのIDでは成りすませない。
  */
 package servlet;
 
@@ -110,8 +114,12 @@ public class LoginServlet extends HttpServlet {
 			if (resultLogin) {
 				// ログインに成功した場合
 				
-				// セッションスコープにユーザ情報を保存する
+				// セッションIDを新しいものに変更する（セッション固定攻撃への対策）
+				// ログイン前のセッションIDを攻撃者に知られていても、ログイン後のセッションには使えなくなる
 				HttpSession session = request.getSession();
+				request.changeSessionId();
+				
+				// セッションスコープにユーザ情報を保存する
 				session.setAttribute("user", user);
 				
 				// loginOK.jspをフォワード先へ指定

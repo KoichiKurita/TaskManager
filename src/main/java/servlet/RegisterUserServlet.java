@@ -72,7 +72,11 @@ public class RegisterUserServlet extends HttpServlet {
 			boolean resultRegisterUser = RgsUsrLgcBo.execute(registerUser);
 			
 			if (resultRegisterUser) {
-				// 新規ユーザ登録成功
+				// 新規ユーザ登録成功（登録したユーザーでログインした状態になる）
+				
+				// セッションIDを新しいものに変更する（セッション固定攻撃への対策）
+				request.changeSessionId();
+				
 				// セッションスコープにユーザ情報を保存する
 				session.setAttribute("user", registerUser);
 				
