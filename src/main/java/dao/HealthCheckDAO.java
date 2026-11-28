@@ -4,10 +4,7 @@
  */
 package dao;
 
-import static contents.AuthenticationInfo.*;	// DB認証情報
-
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 
 import org.slf4j.Logger;
@@ -27,16 +24,13 @@ public class HealthCheckDAO {
 	 * @return 接続できればtrue、できなければfalse
 	 */
 	public boolean isDatabaseUp() {
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-			DriverManager.setLoginTimeout(TIMEOUT_SECONDS);
+		// アプリと同じコネクションプールから接続を借りる（プールが正しく動いているかの確認にもなる）
+		// 接続を借りられるまで待つ時間は、プールの設定（3秒）になる
+		try (Connection conn = ConnectionPool.getConnection()) {
+			// isValid：DBに軽い問い合わせを送り、指定秒数以内に応答があればtrue
+			return conn.isValid(TIMEOUT_SECONDS);
 
-			try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
-				// isValid：DBに軽い問い合わせを送り、指定秒数以内に応答があればtrue
-				return conn.isValid(TIMEOUT_SECONDS);
-			}
-
-		} catch (ClassNotFoundException | SQLException e) {
+		} catch (SQLException e) {
 			log.warn("ヘルスチェック：DBに接続できません（{}）", e.getMessage());
 			return false;
 

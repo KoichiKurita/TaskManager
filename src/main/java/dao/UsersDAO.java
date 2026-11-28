@@ -4,10 +4,7 @@
  */
 package dao;
 
-import static contents.AuthenticationInfo.*;	// DB認証情報
-
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -31,15 +28,8 @@ public class UsersDAO {
 	 */
 	public boolean checkUser(String userId) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// SELECT文を準備
 			String sql = "SELECT * FROM users WHERE user_id = ?";
@@ -74,16 +64,9 @@ public class UsersDAO {
 	 */
 	public String findPassWordHash(String userId) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
 		String sql = "SELECT pass_word FROM users WHERE user_id = ?";
 		
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS);
+		try (Connection conn = ConnectionPool.getConnection();
 				PreparedStatement pStmt = conn.prepareStatement(sql)) {
 			
 			pStmt.setString(1, userId);
@@ -110,15 +93,8 @@ public class UsersDAO {
 	 */
 	public boolean createUser(User user) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// ユーザー情報の検索結果がない場合、新規ユーザー登録を行う
 			// INSERT文を準備
@@ -155,15 +131,8 @@ public class UsersDAO {
 	 */
 	public boolean editUser(String beforeEditUserId, User AfterEditUser) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// UPDATE文を準備
 			String sql = "UPDATE users SET user_id = ?, pass_word = ? WHERE user_id = ?";
@@ -198,15 +167,8 @@ public class UsersDAO {
 	 */
 	public boolean editPassWord(User user) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// UPDATE文を準備
 			String sql = "UPDATE users SET pass_word = ? WHERE user_id = ?";
@@ -240,15 +202,8 @@ public class UsersDAO {
 	 */
 	public boolean deleteUser(String userId) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// DELETE文を準備
 			String sql = "DELETE FROM users WHERE user_id = ?";

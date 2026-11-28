@@ -8,10 +8,7 @@
 
 package dao;
 
-import static contents.AuthenticationInfo.*;	// DB認証情報
-
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -38,15 +35,8 @@ public class TasksDAO {
 		
 		List<Task> taskList = new ArrayList<>();
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// SELECT文を準備
 			String sql = "SELECT * FROM tasks WHERE user_id = ?";
@@ -89,15 +79,8 @@ public class TasksDAO {
 		
 		Task task = null;
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// SELECT文を準備
 			// 所有者（user_id）も条件に含め、他のユーザーのタスクを取得できないようにする（認可チェック）
@@ -137,15 +120,8 @@ public class TasksDAO {
 	 */
 	public boolean addTask(Task task) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// INSERT文を準備
 			String sql = "INSERT INTO tasks(user_id, title, contents, deadline, priority) VALUES(?, ?, ?, ?, ?)";
@@ -184,15 +160,8 @@ public class TasksDAO {
 	 */
 	public boolean editTask(Task task, String loginUserId) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// UPDATE文を準備
 			// 所有者（user_id）も条件に含め、他のユーザーのタスクを更新できないようにする（認可チェック）
@@ -233,15 +202,8 @@ public class TasksDAO {
 	 */
 	public boolean deleteTask(int taskId, String loginUserId) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// DELETE文を準備
 			// 所有者（user_id）も条件に含め、他のユーザーのタスクを削除できないようにする（認可チェック）
@@ -276,15 +238,8 @@ public class TasksDAO {
 	 */
 	public boolean deleteAllTasksForUser(String userId) {
 		
-		// JDBCドライバ読み込み
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
-		}
-		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		// プールから接続を借りる（try を抜けると、自動でプールに返す）
+		try (Connection conn = ConnectionPool.getConnection()) {
 			
 			// DELETE文を準備
 			String sql = "DELETE FROM tasks WHERE user_id = ?";

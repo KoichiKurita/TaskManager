@@ -12,6 +12,14 @@
 
 	<display-name>TaskManager</display-name>
 
+	<!-- Logbackが、アプリの停止のときに自分で止まる仕組みを無効にする -->
+	<!-- （AppLifecycleListener より先に止まると、停止のときの後片付けのログが出力されないため。 -->
+	<!--   Logbackは、AppLifecycleListener の最後で止める） -->
+	<context-param>
+		<param-name>logbackDisableServletContainerInitializer</param-name>
+		<param-value>true</param-value>
+	</context-param>
+
 	<!-- セッションの設定 -->
 	<session-config>
 		<!-- 操作が無いまま30分たったら、セッションを無効にする（自動ログアウト） -->

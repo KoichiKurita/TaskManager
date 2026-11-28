@@ -9,10 +9,7 @@
  */
 package dao;
 
-import static contents.AuthenticationInfo.*;	// DB認証情報
-
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -34,12 +31,10 @@ public class VisitorsDAO {
 	 */
 	public Integer findVisitorNo(String visitorId) {
 
-		loadDriver();
-
 		String sql = "SELECT visitor_no FROM visitors WHERE visitor_id = ?";
 
 		// Connection・PreparedStatement・ResultSetをすべてtry-with-resourcesで自動クローズする
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS);
+		try (Connection conn = ConnectionPool.getConnection();
 				PreparedStatement pStmt = conn.prepareStatement(sql)) {
 
 			pStmt.setString(1, visitorId);
@@ -65,12 +60,10 @@ public class VisitorsDAO {
 	 */
 	public Integer registerVisitor(String visitorId) {
 
-		loadDriver();
-
 		String sql = "INSERT INTO visitors(visitor_id) VALUES(?)";
 
 		// RETURN_GENERATED_KEYS を指定すると、AUTO_INCREMENTで採番された値を取得できる
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS);
+		try (Connection conn = ConnectionPool.getConnection();
 				PreparedStatement pStmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
 			pStmt.setString(1, visitorId);
@@ -87,17 +80,5 @@ public class VisitorsDAO {
 		}
 
 		return null;
-	}
-
-	/**
-	 * loadDriverメソッド
-	 * JDBCドライバを読み込む
-	 */
-	private void loadDriver() {
-		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
-		} catch (ClassNotFoundException e) {
-			throw new IllegalStateException("JDBCドライバを読み込めませんでした", e);
-		}
 	}
 }
