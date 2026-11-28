@@ -31,7 +31,8 @@
 %>
 
 <label for="title">タスク名：<br>
-	<input type="text" name="title" id="title" value="${task.title}"><br>
+	<%-- タスク名は入力のまま保存しているので、画面に出すときに c:out でエスケープする（#78） --%>
+	<input type="text" name="title" id="title" value="<c:out value="${task.title}" />"><br>
 </label>
 
 <%-- エラーメッセージがある場合は表示する --%>

@@ -26,7 +26,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import model.AddTaskLogic;
-import model.EscapeCharacterLogic;
 import model.InputTaskCheckLogic;
 import model.Task;
 import model.User;
@@ -83,10 +82,12 @@ public class AddTaskServlet extends HttpServlet {
 		String strDeadline = request.getParameter("deadline");
 		String priority = request.getParameter("priority");
 
-		// タイトル, コンテンツに含まれるHTML特殊文字をエスケープする
-		EscapeCharacterLogic ecpCharLgcBo = new EscapeCharacterLogic();
-		title = ecpCharLgcBo.execute(title);
-		contents = ecpCharLgcBo.execute(contents);
+		// タスク名・タスク内容は、HTML特殊文字をエスケープせずに、入力のまま保存する（#78）
+		// 画面に出すときに、JSPの <c:out> でエスケープする（XSS対策は「出力するとき」に行う）
+		// 以前は保存の前にもエスケープしていたため、表示で二重にエスケープされ、編集するたびに崩れていた
+		// （パラメータが無い場合は、空文字にする）
+		title = (title == null) ? "" : title;
+		contents = (contents == null) ? "" : contents;
 
 		// deadlineをDate型へ変換
 		Date dateDeadline = null;
