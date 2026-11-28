@@ -21,4 +21,14 @@ public class GetAllTasksLogic {
 		List<Task> taskList = dao.getAllTasks(userId);
 		return taskList;
 	}
+
+	/**
+	 * executeメソッド（並び替え・絞り込みの条件つき。#19）
+	 * @param userId ユーザID
+	 * @param query 並び替え・絞り込みの条件
+	 * @return 条件に合うタスク一覧
+	 */
+	public List<Task> execute(String userId, TaskQuery query) {
+		return new TasksDAO().getAllTasks(userId, query);
+	}
 }
