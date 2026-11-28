@@ -158,7 +158,7 @@ public class EditTaskServlet extends HttpServlet {
 			SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
 			dateDeadline = f.parse(strDeadline);
 		} catch (Exception e) {
-			// 期限が未入力のときも、ここに来る（期限なしのタスクとして扱う）
+			// 期限が未入力・日付として正しくないときは、null のまま（InputTaskCheckLogic でエラーにする）
 			log.debug("期限を日付に変換できませんでした（未入力または形式の誤り）");
 		}
 

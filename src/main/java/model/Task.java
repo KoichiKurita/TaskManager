@@ -14,8 +14,8 @@ package model;
 
 import java.io.Serializable;
 import java.time.LocalDate;
-import java.time.Period;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 
 public class Task implements Serializable {
@@ -81,14 +81,31 @@ public class Task implements Serializable {
 	/**
 	 * calcDaysLeftメソッド
 	 * 今日の日付と期限との差分を取得する
-	 * @return 今日の日付と期限の間の日数
+	 * @return 今日の日付と期限の間の日数（期限が無い場合は0。期限が無いタスクは、入力チェックでエラーになる）
 	 */
 	private int calcDaysLeft() {
-		Date today = new Date();
-		LocalDate ldToday =  LocalDate.ofInstant(today.toInstant(), ZoneId.systemDefault());
+		if (this.deadline == null) {
+			return 0;
+		}
+		LocalDate ldToday = LocalDate.now(ZoneId.systemDefault());
 		LocalDate ldDeadline = LocalDate.ofInstant(this.deadline.toInstant(), ZoneId.systemDefault());
-		Period pDaysLeft = Period.between(ldToday, ldDeadline);
-		return pDaysLeft.getYears()*365 + pDaysLeft.getMonths()*12 + pDaysLeft.getDays();
+		return daysBetween(ldToday, ldDeadline);
+	}
+
+	/**
+	 * daysBetweenメソッド
+	 * 2つの日付の間の日数を求める（期限を過ぎていればマイナス）
+	 *
+	 * 以前は Period.between で「◯年◯か月◯日」に分けてから、年×365＋月×12＋日 で計算していた。
+	 * 月×12 は「1か月を12日」として数えていたことになり、11月29日から12月31日（1か月と2日）が
+	 * 14日になっていた。うるう年も考慮されていなかった。
+	 * ChronoUnit.DAYS.between は、2つの日付の間の日数をそのまま数える。
+	 * @param today 今日
+	 * @param deadline 期限
+	 * @return 日数
+	 */
+	static int daysBetween(LocalDate today, LocalDate deadline) {
+		return (int) ChronoUnit.DAYS.between(today, deadline);
 	}
 	
 }

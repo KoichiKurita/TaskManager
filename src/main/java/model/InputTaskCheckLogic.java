@@ -24,6 +24,12 @@ public class InputTaskCheckLogic {
 			errorMessages.add("※タスク名は50文字以下で入力してください");
 		}
 		
+		// 期限の入力をチェックする（画面では必須にしているが、画面を通さずに送られた場合にも備える）
+		// 未入力や、日付として正しくない値の場合は、Servletで null になっている
+		if (task.getDeadline() == null) {
+			errorMessages.add("※期限を入力してください");
+		}
+		
 		return errorMessages;
 	}
 }
