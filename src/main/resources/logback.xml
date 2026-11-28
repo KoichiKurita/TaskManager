@@ -35,6 +35,10 @@
 	<logger name="filter" level="INFO" />
 	<logger name="model" level="INFO" />
 	<logger name="servlet" level="INFO" />
+	<logger name="listener" level="INFO" />
+
+	<!-- コネクションプール（HikariCP）：起動・停止の記録を見られるように、INFO以上を出力する -->
+	<logger name="com.zaxxer.hikari" level="INFO" />
 
 	<!-- ライブラリのログ：WARN以上だけを出力する -->
 	<root level="WARN">
