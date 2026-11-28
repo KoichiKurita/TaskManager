@@ -1,6 +1,6 @@
 /**
  * EditTaskLogic.java
- * タスクを編集するBOクラス
+ * ログインユーザーが所有するタスクを編集するBOクラス
  */
 package model;
 
@@ -10,13 +10,14 @@ public class EditTaskLogic {
 
 	/**
 	 * executeメソッド
-	 * タスクを編集する
-	 * @param タスク情報
-	 * @return 処理結果
+	 * ログインユーザーが所有するタスクを編集する
+	 * @param task 編集後のタスク情報
+	 * @param loginUserId ログインユーザーのユーザID（セッションから取得した値）
+	 * @return 処理結果（他のユーザーのタスクの場合はfalse）
 	 */
-	public boolean execute(Task task) {
+	public boolean execute(Task task, String loginUserId) {
 		TasksDAO dao = new TasksDAO();
-		boolean result = dao.editTask(task);
+		boolean result = dao.editTask(task, loginUserId);
 		return result;
 	}
 }

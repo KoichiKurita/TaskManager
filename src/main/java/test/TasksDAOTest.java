@@ -1,6 +1,6 @@
 /**
- * UsersDAOTest.java
- * UsersDAOの処理のテストを行う
+ * TasksDAOTest.java
+ * TasksDAOの処理のテストを行う
  */
 package test;
 
@@ -135,7 +135,7 @@ public class TasksDAOTest {
 	 */
 	public static void testGetTaskOK() {
 		TasksDAO dao = new TasksDAO();
-		Task task = dao.getTask(1);
+		Task task = dao.getTask(1, "Kurita");
 		
 		// 比較用日付
 		Calendar cdate1 = Calendar.getInstance();
@@ -163,7 +163,7 @@ public class TasksDAOTest {
 	 */
 	public static void testGetTaskNG() {
 		TasksDAO dao = new TasksDAO();
-		Task task = dao.getTask(50);
+		Task task = dao.getTask(50, "Kurita");
 		
 		if (task == null) {
 			System.out.println("testGetTaskNG:成功しました");
@@ -207,7 +207,7 @@ public class TasksDAOTest {
 		Date ddate1 = cdate1.getTime();
 		
 		Task task = new Task(5, "foo", "ワード作成", "打ち合わせで使用するデータ集計作業し文書作成", ddate1, "high");
-		boolean result = dao.editTask(task);
+		boolean result = dao.editTask(task, "foo");
 		
 		if (result) {
 			System.out.println("testEditTaskOK:成功しました");
@@ -229,7 +229,7 @@ public class TasksDAOTest {
 		Date ddate1 = cdate1.getTime();
 		
 		Task task = new Task(50, "foo", "表作成", "打ち合わせで使用するデータ集計作業", ddate1, "high");
-		boolean result = dao.editTask(task);
+		boolean result = dao.editTask(task, "foo");
 		
 		if (!result) {
 			System.out.println("testEditTaskNG:成功しました");
@@ -245,7 +245,7 @@ public class TasksDAOTest {
 	 */
 	public static void testDeleteTaskOK() {
 		TasksDAO dao = new TasksDAO();
-		boolean result = dao.deleteTask(5);
+		boolean result = dao.deleteTask(5, "foo");
 		
 		if (result) {
 			System.out.println("testDelteTaskOK:成功しました");
@@ -261,7 +261,7 @@ public class TasksDAOTest {
 	 */
 	public static void testDeleteTaskNG() {
 		TasksDAO dao = new TasksDAO();
-		boolean result = dao.deleteTask(60);
+		boolean result = dao.deleteTask(60, "foo");
 		
 		if (!result) {
 			System.out.println("testDelteTaskNG:成功しました");
