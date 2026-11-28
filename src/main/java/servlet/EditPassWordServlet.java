@@ -6,6 +6,9 @@
  * 確認画面の「登録」ボタン（action=register）のPostリクエストでは、パスワードを変更する
  *
  * データを変更する操作（パスワードの変更）は、POSTでのみ受け付ける（CSRF対策）
+ *
+ * 現在のパスワードの確認には、ログインと同じ試行回数の制限（LoginAttemptLimiter）をかける
+ * （ログイン中の画面を使って、現在のパスワードを総当たりで探されないように）
  */
 package servlet;
 
@@ -21,9 +24,14 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import model.ClientIp;
 import model.EditPassWordLogic;
 import model.EscapeCharacterLogic;
 import model.InputPwCheckLogic;
+import model.LoginAttemptLimiter;
 import model.LoginLogic;
 import model.User;
 
@@ -33,6 +41,9 @@ import model.User;
 @WebServlet("/EditPassWordServlet")
 public class EditPassWordServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
+	
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(EditPassWordServlet.class);
        
     /**
      * @see HttpServlet#HttpServlet()
@@ -121,11 +132,23 @@ public class EditPassWordServlet extends HttpServlet {
 		
 		// 入力された現在のパスワードが正しいかチェックする
 		// （セッションにはパスワードを保存していないので、ログインと同じ方法でDBのハッシュ値と照合する）
-		LoginLogic loginLogicBo = new LoginLogic();
-		if (!loginLogicBo.execute(new User(loginUser.getUserId(), currentPassWord))) {
-			// 正しくない場合、エラーメッセージを格納する
+		// 失敗が続いている場合は、照合せずに断る（ログインと同じ制限。失敗の回数もログインと共通で数える）
+		String clientIp = ClientIp.of(request);
+		LoginAttemptLimiter limiter = LoginAttemptLimiter.getInstance();
+		long lockSeconds = limiter.remainingLockSeconds(loginUser.getUserId(), clientIp);
+		if (lockSeconds > 0) {
+			log.warn("パスワードの変更：パスワードの失敗が続いているため拒否しました：user={} ip={}", loginUser.getUserId(), clientIp);
+			CurrentPwErrorMessageList.add("※パスワードの入力の失敗が続いたため、一時的に受け付けを止めています。約"
+					+ ((lockSeconds + 59) / 60) + "分後に、もう一度お試しください。");
+		} else if (!new LoginLogic().execute(new User(loginUser.getUserId(), currentPassWord))) {
+			// 正しくない場合、失敗を記録し、エラーメッセージを格納する
+			limiter.recordFailure(loginUser.getUserId(), clientIp);
+			log.warn("パスワードの変更：現在のパスワードが違います：user={} ip={}", loginUser.getUserId(), clientIp);
 			CurrentPwErrorMessageList.add("※現在のパスワードが誤っております。");
-		} 
+		} else {
+			// 正しい場合、そのユーザーの失敗の記録を消す
+			limiter.recordSuccess(loginUser.getUserId());
+		}
 		
 		// 新しいパスワードと確認用パスワードが一致しているかチェックを行う
 		if (!(newPassWord.equals(newPassWordConfirm))){
