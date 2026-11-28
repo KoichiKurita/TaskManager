@@ -26,7 +26,8 @@ class LoginCheckFilterTest {
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "/MainMenuServlet", "/TaskMenuServlet", "/UserMenuServlet", "/AddTaskServlet",
-			"/EditTaskServlet", "/DeleteTaskServlet", "/EditPassWordServlet", "/LogoutServlet" })
+			"/EditTaskServlet", "/DeleteTaskServlet", "/EditPassWordServlet", "/LogoutServlet",
+			"/DeleteUserServlet" })
 	@DisplayName("ログイン後のページは、ログインが必要")
 	void protectedPages(String path) {
 		assertTrue(LoginCheckFilter.requiresLogin("servlet" + path.replace('/', '.'), path));
