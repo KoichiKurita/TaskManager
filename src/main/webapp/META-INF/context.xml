@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  context.xml
+  このアプリ専用のTomcatの設定（WARに含めて配布する）
+-->
+<Context>
+
+	<!-- Tomcatが発行するCookie（JSESSIONID）に SameSite=Lax を付ける -->
+	<!-- （ほかのサイトから送られるPOSTなどにはCookieを付けない。CSRFの緩和策） -->
+	<CookieProcessor sameSiteCookies="lax" />
+
+	<!-- Tomcatの停止・再デプロイのときに、セッションの中身をファイル（SESSIONS.ser）へ保存しない -->
+	<!-- （セッションには入力途中のパスワードなどが含まれるため、ディスクに残さない） -->
+	<!-- その代わり、Tomcatを再起動すると全員ログアウトされる -->
+	<Manager pathname="" />
+
+</Context>

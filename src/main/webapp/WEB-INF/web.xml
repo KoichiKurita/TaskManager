@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  web.xml
+  アプリ全体の設定（デプロイメント記述子）
+  Servlet・Filterの対応付けはアノテーション（@WebServlet・@WebFilter）で行っているので、
+  ここにはアノテーションでは書けない設定だけを書く
+-->
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">
+
+	<display-name>TaskManager</display-name>
+
+	<!-- セッションの設定 -->
+	<session-config>
+		<!-- 操作が無いまま30分たったら、セッションを無効にする（自動ログアウト） -->
+		<session-timeout>30</session-timeout>
+
+		<!-- セッションIDを保存するCookie（JSESSIONID）の属性 -->
+		<cookie-config>
+			<!-- JavaScriptからCookieを読めないようにする（XSSでセッションIDを盗まれるのを防ぐ） -->
+			<http-only>true</http-only>
+			<!-- HTTPSの通信でだけCookieを送る（盗聴でセッションIDを盗まれるのを防ぐ） -->
+			<secure>true</secure>
+		</cookie-config>
+
+		<!-- セッションIDはCookieでだけやり取りする -->
+		<!-- （URLに ;jsessionid=... を埋め込む方式を無効にし、URLの共有やログからの漏えいを防ぐ） -->
+		<tracking-mode>COOKIE</tracking-mode>
+	</session-config>
+
+</web-app>
