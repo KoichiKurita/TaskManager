@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -276,6 +277,74 @@ public class UsersDAO {
 
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
 			throw new DataAccessException("deleteUserWithTasks：DBの処理中に例外が発生しました", e);
+		}
+	}
+
+	/**
+	 * ユーザIDの変更の結果
+	 */
+	public enum ChangeUserIdResult {
+		CHANGED,		// 変更した
+		DUPLICATE,		// 新しいユーザIDは、すでにほかのユーザーが使っている
+		NOT_FOUND		// 今のユーザIDのユーザーが見つからない
+	}
+
+	/**
+	 * changeUserIdメソッド
+	 * ユーザーのユーザIDと、そのユーザーのタスクのユーザIDを、1つのトランザクションで書き換える
+	 *
+	 * 新しいユーザIDが使われていないかは、呼び出す前に確認しているが、確認してから書き換えるまでの間に、
+	 * ほかの人が同じユーザIDで登録する可能性がある。その場合は、users の主キーの重複で例外になるので、
+	 * DUPLICATE として返す（主キーが、最後の守りになる）。
+	 * @param currentUserId 今のユーザID
+	 * @param newUserId 新しいユーザID
+	 * @return 結果
+	 */
+	public ChangeUserIdResult changeUserId(String currentUserId, String newUserId) {
+
+		try (Connection conn = ConnectionPool.getConnection()) {
+			// 自動コミットを止めて、トランザクションを始める
+			conn.setAutoCommit(false);
+			try (PreparedStatement updateUser = conn.prepareStatement("UPDATE users SET user_id = ? WHERE user_id = ?");
+					PreparedStatement updateTasks = conn.prepareStatement("UPDATE tasks SET user_id = ? WHERE user_id = ?")) {
+
+				// 先にユーザーを書き換える（新しいユーザIDが重複していれば、ここで例外になる）
+				updateUser.setString(1, newUserId);
+				updateUser.setString(2, currentUserId);
+				int users = updateUser.executeUpdate();
+
+				if (users != 1) {
+					conn.rollback();
+					log.warn("changeUserId：ユーザーの変更件数が1件ではありませんでした（{}件） user={}", users, currentUserId);
+					return ChangeUserIdResult.NOT_FOUND;
+				}
+
+				// タスクのユーザIDも書き換える（タスクが0件でもよい）
+				updateTasks.setString(1, newUserId);
+				updateTasks.setString(2, currentUserId);
+				int tasks = updateTasks.executeUpdate();
+
+				// 両方とも成功したので、確定する
+				conn.commit();
+				log.info("ユーザーIDを変更しました：{} → {} 書き換えたタスク={}件", currentUserId, newUserId, tasks);
+				return ChangeUserIdResult.CHANGED;
+
+			} catch (SQLIntegrityConstraintViolationException e) {
+				// 新しいユーザIDが、すでに使われていた（主キーの重複）
+				conn.rollback();
+				log.warn("changeUserId：新しいユーザーIDはすでに使われています：{} → {}", currentUserId, newUserId);
+				return ChangeUserIdResult.DUPLICATE;
+			} catch (SQLException e) {
+				// 途中で失敗した：それまでの書き換えをすべて取り消す
+				conn.rollback();
+				throw e;
+			} finally {
+				// プールに返す前に、自動コミットを元に戻す
+				conn.setAutoCommit(true);
+			}
+
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("changeUserId：DBの処理中に例外が発生しました", e);
 		}
 	}
 }
