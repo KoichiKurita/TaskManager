@@ -69,9 +69,8 @@ public class TasksDAO {
 				taskList.add(task);
 			}
 			
-		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			log.error("getAllTasks：DBの処理中に例外が発生しました", e);
-			return null;
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("getAllTasks：DBの処理中に例外が発生しました", e);
 		}
 		
 		return taskList;
@@ -122,9 +121,8 @@ public class TasksDAO {
 						rs.getString("priority"));
 			}
 			
-		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			log.error("getTask：DBの処理中に例外が発生しました", e);
-			return null;
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("getTask：DBの処理中に例外が発生しました", e);
 		}
 		
 		return task;
@@ -168,9 +166,8 @@ public class TasksDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("addTask：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("addTask：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
@@ -218,9 +215,8 @@ public class TasksDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("editTask：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("editTask：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
@@ -264,9 +260,8 @@ public class TasksDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("deleteTask：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("deleteTask：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
@@ -306,9 +301,8 @@ public class TasksDAO {
 				return false;
 			}
 			
-		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			log.error("deleteAllTasksForUser：DBの処理中に例外が発生しました", e);
-			return false;
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("deleteAllTasksForUser：DBの処理中に例外が発生しました", e);
 		}
 		
 		return true;
