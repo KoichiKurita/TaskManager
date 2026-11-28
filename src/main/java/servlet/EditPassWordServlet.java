@@ -24,6 +24,7 @@ import javax.servlet.http.HttpSession;
 import model.EditPassWordLogic;
 import model.EscapeCharacterLogic;
 import model.InputPwCheckLogic;
+import model.LoginLogic;
 import model.User;
 
 /**
@@ -115,7 +116,9 @@ public class EditPassWordServlet extends HttpServlet {
 		HashMap<String, ArrayList<String>> errorMessageMap = new HashMap<>();
 		
 		// 入力された現在のパスワードが正しいかチェックする
-		if (!(currentPassWord.equals(loginUser.getPassWord()))){
+		// （セッションにはパスワードを保存していないので、ログインと同じ方法でDBのハッシュ値と照合する）
+		LoginLogic loginLogicBo = new LoginLogic();
+		if (!loginLogicBo.execute(new User(loginUser.getUserId(), currentPassWord))) {
 			// 正しくない場合、エラーメッセージを格納する
 			CurrentPwErrorMessageList.add("※現在のパスワードが誤っております。");
 		} 
@@ -203,7 +206,7 @@ public class EditPassWordServlet extends HttpServlet {
 			// パスワードの登録に成功したとき
 			
 			// セッションスコープに保存されているログインユーザ情報を新しいパスワードのもので更新する
-			session.setAttribute("user", newUser);
+			session.setAttribute("user", newUser.withoutPassWord());	// 平文のパスワードは保存しない
 
 			// 確認画面用に保存していた情報（平文のパスワードを含む）をセッションから削除する
 			session.removeAttribute("newUser");

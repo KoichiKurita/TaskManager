@@ -38,9 +38,11 @@ check() {
 	fi
 }
 
-# 画面のフォームに埋め込まれたCSRFトークンを取り出す（ログイン画面はいつでも表示できるので、そこから取る）
+# 画面のフォームに埋め込まれたCSRFトークンを取り出す（新規登録画面から取る）
+# ※ログイン画面は使わない：ログイン画面を開くと AutoDeleteRegisterUserFilter が
+#   登録途中のユーザー情報（registerUser）をセッションから消し、登録が失敗するため
 token() {
-	curl -s -b "$JAR" -c "$JAR" -A 'csrf-check' "$BASE/LoginServlet" \
+	curl -s -b "$JAR" -c "$JAR" -A 'csrf-check' "$BASE/RegisterUserServlet?action=input" \
 		| grep -o 'name="csrfToken" value="[^"]*"' | head -1 | sed 's/.*value="\([^"]*\)"/\1/'
 }
 

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 import dao.UsersDAO;
+import model.EscapeCharacterLogic;
 import model.InputPwCheckLogic;
 import model.User;
 
@@ -67,7 +68,11 @@ public class ResetPassword {
 			System.exit(1);
 		}
 
-		// アプリと同じ方式でハッシュ化し、DBを更新する
+		// 画面（ログイン・登録）と同じく、HTML特殊文字をエスケープしてからハッシュ化する
+		// （画面側が & < > " ' をエスケープしてからハッシュ化しているため、揃えないとログインできない）
+		newPassWord = new EscapeCharacterLogic().execute(newPassWord);
+
+		// アプリと同じ方式（PBKDF2）でハッシュ化し、DBを更新する
 		boolean result = dao.editPassWord(new User(userId, newPassWord));
 		if (result) {
 			System.out.println("ユーザー「" + userId + "」のパスワードを再設定しました");

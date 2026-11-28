@@ -16,7 +16,7 @@
 #   4. ユーザーBで、Aのタスクの編集画面・削除確認画面・編集の登録・削除が
 #      できないこと（404・400）を確認する
 #
-# POSTリクエストには、CSRF対策のトークンを付けて送る（トークンはログイン画面のフォームから取り出す）
+# POSTリクエストには、CSRF対策のトークンを付けて送る（トークンは新規登録画面のフォームから取り出す）
 #   5. Aのタスクが残っていること（Bに削除されていないこと）を確認する
 #
 # ※本番環境では実行しないこと（テスト用のユーザーとタスクが作られるため）
@@ -40,8 +40,10 @@ status() {
 }
 
 # 画面のフォームに埋め込まれたCSRFトークンを取り出す（$1=Cookieファイル）
+# 新規登録画面から取る。ログイン画面を開くと AutoDeleteRegisterUserFilter が
+# 登録途中のユーザー情報（registerUser）をセッションから消し、登録が失敗するため
 token() {
-	curl -s -b "$1" -c "$1" -A 'authz-check' "$BASE/LoginServlet" \
+	curl -s -b "$1" -c "$1" -A 'authz-check' "$BASE/RegisterUserServlet?action=input" \
 		| grep -o 'name="csrfToken" value="[^"]*"' | head -1 | sed 's/.*value="\([^"]*\)"/\1/'
 }
 

@@ -1,34 +1,41 @@
 /**
  * User.java
  * ユーザー情報を格納するEntityモデルクラス(JavaBeans)
+ *
+ * パスワードの扱い
+ *   ・このクラスでは、パスワードのハッシュ化を行わない（ハッシュ化は PasswordHasher が行う）
+ *   ・パスワードを持つのは、画面から入力された直後の処理（ログイン・登録・変更）の間だけにする
+ *   ・ログイン中のユーザー情報としてセッションに保存するときは、withoutPassWord() で
+ *     パスワードを持たないコピーを作って保存する（平文のパスワードをセッションに残さない）
  */
-
-/*
- * パスワードのハッシュ化について　
- * https://gist.github.com/seyan/915057/fa23295ae63c782fcdd2c1c604c023f4df1ec0ea
- */
-
 package model;
 
-import static contents.AuthenticationInfo.*;
-
 import java.io.Serializable;
-import java.io.UnsupportedEncodingException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 
 public class User implements Serializable {
-	
-	private String userId;			// ユーザーID
-	private String passWord;		// パスワード
-	private String hashedPassWord;	// ハッシュ化されたパスワード
-	
+	private static final long serialVersionUID = 1L;
+
+	private String userId;		// ユーザーID
+	private String passWord;	// パスワード（入力直後の処理の間だけ持つ。セッションに保存するときはnull）
+
 	public User() {}
-	
+
+	/**
+	 * パスワードを持たないユーザー情報（ログイン中のユーザーとしてセッションに保存する用）
+	 * @param userId ユーザーID
+	 */
+	public User(String userId) {
+		this.userId = userId;
+	}
+
+	/**
+	 * 入力されたユーザーIDとパスワードを持つユーザー情報（ログイン・登録・変更の処理用）
+	 * @param userId ユーザーID
+	 * @param passWord パスワード（平文）
+	 */
 	public User(String userId, String passWord) {
 		this.userId = userId;
 		this.passWord = passWord;
-		this.hashedPassWord = this.hashPassWord();
 	}
 
 	public String getUserId() {
@@ -38,37 +45,13 @@ public class User implements Serializable {
 	public String getPassWord() {
 		return passWord;
 	}
-	
-	public String getHashedPassWord() {
-		return hashedPassWord;
-	}
 
 	/**
-	 * hashPassWordメソッド
-	 * パスワードをハッシュ化する
-	 * @return ハッシュ化されたパスワード
+	 * withoutPassWordメソッド
+	 * パスワードを持たないコピーを返す（ログイン中のユーザーとしてセッションに保存する用）
+	 * @return パスワードを持たないユーザー情報
 	 */
-	private String hashPassWord() {
-		String hash = null;
-		
-		try {
-			MessageDigest md = MessageDigest.getInstance(ALGORITHM);
-			md.update((this.passWord + this.userId + FIXEDSOLT).getBytes());
-			byte[] digest = md.digest();
-			// byte[]からStringに変換する
-			hash = new String(digest, "UTF-8");
-			
-		} catch (NoSuchAlgorithmException e) {
-			System.out.println("NoSuchAlgorithmExceptionが発生しました");
-			e.printStackTrace();
-			
-		} catch (UnsupportedEncodingException e) {
-			System.out.println("UnsupportedEncodingExceptionが発生しました");
-			e.printStackTrace();
-		}
-		
-		// パスワードをハッシュ化した文字列で置き換える
-		return hash;
+	public User withoutPassWord() {
+		return new User(this.userId);
 	}
-	
 }
