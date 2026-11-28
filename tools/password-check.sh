@@ -4,11 +4,10 @@
 # パスワードの保存方式の確認スクリプト（ローカルのDocker環境に対して、リポジトリのフォルダで実行する）
 #
 # 確認すること
-#   1. 既存ユーザー（旧方式）が、ログインすると新方式（PBKDF2）に移行されること
-#   2. 移行後も同じパスワードでログインでき、違うパスワードでは失敗すること
-#   3. 新規登録したユーザーは、最初から新方式で保存されること
+#   1. 新規登録したユーザーは、新方式（PBKDF2）で保存され、正しいパスワードでだけログインできること
+#   2. DBに旧方式の値が残っていても、その値ではログインできないこと（旧方式の照合を削除したため）
+#   3. ログイン中にログイン画面を開いても、パスワードがHTMLに埋め込まれないこと
 #   4. パスワード変更で、現在のパスワードをDBのハッシュ値と照合していること
-#   5. ログイン中にログイン画面を開いても、パスワードがHTMLに埋め込まれないこと
 #
 # 使い方
 #   docker compose up -d --build
@@ -20,8 +19,8 @@ set -uo pipefail
 
 BASE="${1:-http://localhost:8080/TaskManager}"
 PASS='Passw0rd!'
-USER_ID='authzalice01'					# authz-check.sh などで作られる既存のテスト用ユーザー
 NEW_USER="pwcheck$(date +%s)"			# このスクリプトで新しく作るユーザー
+LEGACY_USER="pwlegacy$(date +%s)"		# 旧方式の値を入れて確認するユーザー
 NEW_PASS='N3w-Passw0rd!'
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -72,29 +71,32 @@ login_status() {
 echo "対象：$BASE"
 echo
 
-# ---- 1・2. 既存ユーザーの移行 ----
-echo "[既存ユーザーの移行（$USER_ID）]"
-JAR="$WORK/setup.txt"
-post "$JAR" "$BASE/RegisterUserServlet" --data-urlencode "user-ID=$USER_ID" \
-	--data-urlencode "pass-word=$PASS" --data-urlencode "pass-word-confirm=$PASS" >/dev/null
-post "$JAR" "$BASE/RegisterUserServlet" --data-urlencode "action=register" >/dev/null
-echo "  ログイン前の保存方式：$(stored_format "$USER_ID")（PR⑦より前に作ったユーザーなら「旧方式」）"
-check "違うパスワードではログインできない" 302 "$(login_status "$USER_ID" 'Wrong-Passw0rd!')"
-check "正しいパスワードでログインできる" 200 "$(login_status "$USER_ID" "$PASS")"
-check "ログイン後の保存方式" "新方式" "$(stored_format "$USER_ID")"
-check "新方式になった後も、同じパスワードでログインできる" 200 "$(login_status "$USER_ID" "$PASS")"
-check "新方式になった後も、違うパスワードではログインできない" 302 "$(login_status "$USER_ID" 'Wrong-Passw0rd!')"
+# 新規登録する（$1=Cookieファイル, $2=ユーザーID）
+register() {
+	post "$1" "$BASE/RegisterUserServlet" --data-urlencode "user-ID=$2" \
+		--data-urlencode "pass-word=$PASS" --data-urlencode "pass-word-confirm=$PASS" >/dev/null
+	post "$1" "$BASE/RegisterUserServlet" --data-urlencode "action=register" >/dev/null
+}
 
-# ---- 3. 新規登録は最初から新方式 ----
-echo
+# ---- 1. 新規登録は新方式 ----
 echo "[新規登録（$NEW_USER）]"
 JAR="$WORK/new.txt"
-post "$JAR" "$BASE/RegisterUserServlet" --data-urlencode "user-ID=$NEW_USER" \
-	--data-urlencode "pass-word=$PASS" --data-urlencode "pass-word-confirm=$PASS" >/dev/null
-post "$JAR" "$BASE/RegisterUserServlet" --data-urlencode "action=register" >/dev/null
+register "$JAR" "$NEW_USER"
 check "登録直後の保存方式" "新方式" "$(stored_format "$NEW_USER")"
+check "正しいパスワードでログインできる" 200 "$(login_status "$NEW_USER" "$PASS")"
+check "違うパスワードではログインできない" 302 "$(login_status "$NEW_USER" 'Wrong-Passw0rd!')"
 
-# ---- 5. ログイン中のログイン画面にパスワードが埋め込まれない ----
+# ---- 2. 旧方式の値ではログインできない ----
+echo
+echo "[旧方式の値（$LEGACY_USER）]"
+register "$WORK/legacy.txt" "$LEGACY_USER"
+docker compose exec -T db mysql -u taskmanager -plocalpass links_prog_exercise \
+	-e "UPDATE users SET pass_word = 'old-format-hash-value' WHERE user_id = '$LEGACY_USER'" 2>/dev/null
+check "DBの値を旧方式の値に書き換えた" "旧方式" "$(stored_format "$LEGACY_USER")"
+check "旧方式の値では、正しいパスワードでもログインできない" 302 "$(login_status "$LEGACY_USER" "$PASS")"
+check "ログインを試しても、新方式に書き換わらない" "旧方式" "$(stored_format "$LEGACY_USER")"
+
+# ---- 3. ログイン中のログイン画面にパスワードが埋め込まれない ----
 if curl -s -b "$JAR" -A 'password-check' "$BASE/LoginServlet" | grep -qF "$PASS"; then
 	check "ログイン中にログイン画面を開いても、パスワードが埋め込まれない" "埋め込まれない" "埋め込まれている"
 else
