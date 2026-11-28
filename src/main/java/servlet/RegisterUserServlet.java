@@ -230,8 +230,8 @@ public class RegisterUserServlet extends HttpServlet {
 			session.removeAttribute("sessionPassWord");
 			session.removeAttribute("sessionPassWordConfirm");
 			
-			// セッションスコープにユーザ情報を保存する
-			session.setAttribute("user", registerUser);
+			// セッションスコープにユーザ情報を保存する（平文のパスワードは保存しない）
+			session.setAttribute("user", registerUser.withoutPassWord());
 			
 			// registerUserOK.jspをフォワード先へ指定する
 			forwardPath = "WEB-INF/jsp/registerUserOK.jsp";

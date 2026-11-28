@@ -12,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import model.PasswordHasher;
 import model.User;
 
 public class UsersDAO {
@@ -61,12 +62,14 @@ public class UsersDAO {
 	
 	
 	/**
-	 * authenticateUserメソッド
-	 * ユーザID, パスワードを使用し、ユーザ情報をデータベースから検索する
-	 * @param　ユーザ情報
-	 * @return 登録されているかどうか（true or false）
+	 * findPassWordHashメソッド
+	 * ユーザーIDに対応する、保存済みのパスワードのハッシュ値を取得する
+	 * パスワードの照合は、SQLではなくJavaで行う（PasswordHasher・LoginLogic）。
+	 * SQLの「=」で比べると、列の照合順序（大文字・小文字を区別しない設定）の影響を受けるため。
+	 * @param userId ユーザID
+	 * @return 保存されているハッシュ値（ユーザーが存在しない場合はnull）
 	 */
-	public boolean authenticateUser(User user) {
+	public String findPassWordHash(String userId) {
 		
 		// JDBCドライバ読み込み
 		try {
@@ -75,33 +78,26 @@ public class UsersDAO {
 			throw new IllegalStateException("JDBCドライバを読み込めませんでした");
 		}
 		
-		// データベースに接続（データベースの切断はプログラム終了時に自動で実行される）
-		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)) {
+		String sql = "SELECT pass_word FROM users WHERE user_id = ?";
+		
+		try (Connection conn = DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS);
+				PreparedStatement pStmt = conn.prepareStatement(sql)) {
 			
-			// SELECT文を準備
-			String sql = "SELECT * FROM users WHERE user_id = ? AND pass_word = ?";
-			PreparedStatement pStmt = conn.prepareStatement(sql);
+			pStmt.setString(1, userId);
 			
-			// プレースホルダーに入れる値を挿入してSELECT文を完成させる(SQLインジェクション対策)
-			pStmt.setString(1, user.getUserId());
-			pStmt.setString(2, user.getHashedPassWord());
-			
-			// SELECT文を実行し、結果票を取得
-			ResultSet rs = pStmt.executeQuery();
-			
-			if (rs.next()) {
-				// ユーザ情報の検索結果がある場合
-				return true;
-			} 
+			try (ResultSet rs = pStmt.executeQuery()) {
+				if (rs.next()) {
+					return rs.getString("pass_word");
+				}
+			}
 			
 		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
 			System.out.println("SQLExceptionが発生しました");
 			System.out.println("処理を終了します");
 			e.printStackTrace();
-			return false;
 		}
 		
-		return false;
+		return null;
 	}
 	
 	
@@ -130,7 +126,7 @@ public class UsersDAO {
 			
 			// プレースホルダーに入れる値を挿入してINSERT文を完成させる
 			pStmt.setString(1, user.getUserId());
-			pStmt.setString(2, user.getHashedPassWord());
+			pStmt.setString(2, PasswordHasher.hash(user.getPassWord()));	// 新方式（PBKDF2）でハッシュ化して保存
 			
 			// INSERT文を実行
 			int result = pStmt.executeUpdate();
@@ -178,7 +174,7 @@ public class UsersDAO {
 			
 			// プレースホルダーに入れる値を挿入してUPDATE文を完成させる
 			pStmt.setString(1, AfterEditUser.getUserId());
-			pStmt.setString(2, AfterEditUser.getHashedPassWord());
+			pStmt.setString(2, PasswordHasher.hash(AfterEditUser.getPassWord()));	// 新方式（PBKDF2）でハッシュ化して保存
 			pStmt.setString(3, beforeEditUserId);
 			
 			// UPDATE文を実行
@@ -224,7 +220,7 @@ public class UsersDAO {
 			PreparedStatement pStmt = conn.prepareStatement(sql);
 			
 			// プレースホルダーに入れる値を挿入してUPDATE文を完成させる
-			pStmt.setString(1, user.getHashedPassWord());
+			pStmt.setString(1, PasswordHasher.hash(user.getPassWord()));	// 新方式（PBKDF2）でハッシュ化して保存
 			pStmt.setString(2, user.getUserId());
 			
 			// UPDATE文を実行

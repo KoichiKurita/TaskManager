@@ -5,6 +5,7 @@
 package test;
 
 import dao.UsersDAO;
+import model.LoginLogic;
 import model.User;
 
 public class UsersDAOTest {
@@ -33,8 +34,9 @@ public class UsersDAOTest {
 	public static void testIsUserOK() {
 		
 		User user = new User("kurita", "abcd1234");
-		UsersDAO dao = new UsersDAO();
-		boolean result = dao.authenticateUser(user);
+		// ログインの照合は、DAOではなく LoginLogic（PasswordHasherで照合）で行う
+		LoginLogic bo = new LoginLogic();
+		boolean result = bo.execute(user);
 		
 		if (result) {
 			System.out.println("testIsUserOK:成功しました");
@@ -51,8 +53,9 @@ public class UsersDAOTest {
 	public static void testIsUserNG() {
 		
 		User user = new User("kurita", "abcd12345");
-		UsersDAO dao = new UsersDAO();
-		boolean result = dao.authenticateUser(user);
+		// ログインの照合は、DAOではなく LoginLogic（PasswordHasherで照合）で行う
+		LoginLogic bo = new LoginLogic();
+		boolean result = bo.execute(user);
 		
 		if (!result) {
 			System.out.println("testIsUserNG:成功しました");

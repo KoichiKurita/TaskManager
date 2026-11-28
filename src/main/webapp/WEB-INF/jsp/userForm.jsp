@@ -28,23 +28,19 @@
 	User user = (User)session.getAttribute("user");
 	
 	String userId = "";
-	String passWord = "";
 	
 	if (registerUser != null) {
 		userId = registerUser.getUserId();
-		passWord = registerUser.getPassWord();
 	} else if (loginUser != null){
 		userId = loginUser.getUserId();
-		passWord = loginUser.getPassWord();
 	} else if (editedUser != null) {
 		userId = editedUser.getUserId();
-		passWord = editedUser.getPassWord();
 	} else if (user != null) {
 		userId = user.getUserId();
-		passWord = user.getPassWord();
 	}
 %>
 
+<%-- パスワードは入力欄に埋め込まない（ページのHTMLにパスワードを残さないため。毎回入力してもらう） --%>
 <label for="user-ID">
 	ユーザーID<span style="color:red;">（必須）</span>：<input type="text" name="user-ID" id="user-ID" value="<%= userId %>" required><br>
 </label>
@@ -68,7 +64,7 @@
 <br>
 
 <label for="pass-word">
-	パスワード<span style="color:red;">（必須）</span>：<input type="password" name="pass-word" id="pass-word" value="<%= passWord %>" required><br>
+	パスワード<span style="color:red;">（必須）</span>：<input type="password" name="pass-word" id="pass-word" autocomplete="current-password" required><br>
 </label>
 
 <c:choose>
@@ -91,4 +87,3 @@
 </c:choose>
 
 <br>
-

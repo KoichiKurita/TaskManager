@@ -42,8 +42,10 @@ session_id() {
 }
 
 # 画面のフォームに埋め込まれたCSRFトークンを取り出す（$1=Cookieファイル）
+# 新規登録画面から取る。ログイン画面を開くと AutoDeleteRegisterUserFilter が
+# 登録途中のユーザー情報（registerUser）をセッションから消し、登録が失敗するため
 token() {
-	curl -s -b "$1" -c "$1" -A 'session-check' "$BASE/LoginServlet" \
+	curl -s -b "$1" -c "$1" -A 'session-check' "$BASE/RegisterUserServlet?action=input" \
 		| grep -o 'name="csrfToken" value="[^"]*"' | head -1 | sed 's/.*value="\([^"]*\)"/\1/'
 }
 

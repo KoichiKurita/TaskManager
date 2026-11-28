@@ -124,8 +124,8 @@ public class LoginServlet extends HttpServlet {
 				// CSRFトークンも、ログインを境に新しいものにする
 				CsrfTokenFilter.regenerateToken(session);
 				
-				// セッションスコープにユーザ情報を保存する
-				session.setAttribute("user", user);
+				// セッションスコープにユーザ情報を保存する（平文のパスワードは保存しない）
+				session.setAttribute("user", user.withoutPassWord());
 				
 				// loginOK.jspをフォワード先へ指定
 				forwardPath = "WEB-INF/jsp/loginOK.jsp";
