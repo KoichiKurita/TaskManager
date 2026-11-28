@@ -6,6 +6,10 @@
  * セッション固定攻撃（Session Fixation）への対策
  *   ログインに成功したら、セッションIDを新しいものに変更する（request.changeSessionId()）。
  *   攻撃者がログイン前のセッションIDを相手に使わせても、ログイン後はそのIDでは成りすませない。
+ *
+ * パスワードの総当たりへの対策
+ *   ログインの失敗が続いたユーザーID・IPアドレスは、一時的にログインを制限する（LoginAttemptLimiter）。
+ *   制限中は、パスワードの照合をせずに、HTTPステータス 429（Too Many Requests）を返す。
  */
 package servlet;
 
@@ -23,9 +27,11 @@ import javax.servlet.http.HttpSession;
 
 import filter.CsrfTokenFilter;
 
+import model.ClientIp;
 import model.EscapeCharacterLogic;
 import model.InputIdCheckLogic;
 import model.InputPwCheckLogic;
+import model.LoginAttemptLimiter;
 import model.LoginLogic;
 import model.User;
 
@@ -108,13 +114,46 @@ public class LoginServlet extends HttpServlet {
 		} else {
 			// 入力チェックでエラーがない場合（エラーメッセージがない場合）
 			
-			// ログイン処理を実行する
-			LoginLogic loginLoginBo = new LoginLogic();
-			boolean resultLogin = loginLoginBo.execute(user);
+			// ログインの失敗が続いていないか確認する（ユーザーID単位・IPアドレス単位）
+			LoginAttemptLimiter limiter = LoginAttemptLimiter.getInstance();
+			String clientIp = ClientIp.of(request);
+			long lockSeconds = limiter.remainingLockSeconds(user.getUserId(), clientIp);
+			
+			// 制限中はパスワードを照合しない（正しいパスワードでもログインさせない）
+			boolean resultLogin = false;
+			if (lockSeconds == 0) {
+				// ログイン処理を実行する
+				LoginLogic loginLoginBo = new LoginLogic();
+				resultLogin = loginLoginBo.execute(user);
+			}
 			
 			// ログイン処理の結果によって、フォワード先を変える
-			if (resultLogin) {
+			if (lockSeconds > 0) {
+				// ログインを制限している場合
+				System.out.println("ログインを制限中のため拒否しました：user=" + user.getUserId() + " ip=" + clientIp);
+				
+				// 429 Too Many Requests と、再試行できるまでの秒数を返す
+				response.setStatus(429);
+				response.setHeader("Retry-After", String.valueOf(lockSeconds));
+				
+				// エラーメッセージを生成（ユーザーIDが存在するかどうかに関係なく、同じメッセージにする）
+				ArrayList<String> LoginErrorMessage = new ArrayList<>();
+				LoginErrorMessage.add("※ログインの失敗が続いたため、一時的にログインを制限しています。約"
+						+ ((lockSeconds + 59) / 60) + "分後に、もう一度お試しください。");
+				errorMessageMap.put("loginError", LoginErrorMessage);
+				
+				// リクエストスコープにエラーメッセージとユーザ情報を保存する
+				request.setAttribute("errorMessageMap", errorMessageMap);
+				request.setAttribute("loginUser", user);
+				
+				// loginForm.jspをフォワード先へ指定
+				forwardPath = "WEB-INF/jsp/loginForm.jsp";
+				
+			} else if (resultLogin) {
 				// ログインに成功した場合
+				
+				// このユーザーIDの失敗の記録を消す
+				limiter.recordSuccess(user.getUserId());
 				
 				// セッションIDを新しいものに変更する（セッション固定攻撃への対策）
 				// ログイン前のセッションIDを攻撃者に知られていても、ログイン後のセッションには使えなくなる
@@ -132,6 +171,10 @@ public class LoginServlet extends HttpServlet {
 				
 			} else {
 				// ログインに失敗した場合
+				
+				// 失敗を記録する（上限に達したら、次からログインを制限する）
+				limiter.recordFailure(user.getUserId(), clientIp);
+				System.out.println("ログインに失敗しました：user=" + user.getUserId() + " ip=" + clientIp);
 				
 				// エラーメッセージを生成
 				ArrayList<String> LoginErrorMessage = new ArrayList<>();
