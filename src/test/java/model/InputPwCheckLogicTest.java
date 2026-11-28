@@ -41,6 +41,18 @@ class InputPwCheckLogicTest {
 		assertTrue(logic.execute(passWord).contains(NEED_ALL_KINDS));
 	}
 
+	@Test
+	@DisplayName("& を5つ含む12文字のパスワードは、エラーにならない（文字数はエスケープする前の値で数える。#45）")
+	void ampersandCountsAsOneCharacter() {
+		assertEquals(List.of(), logic.execute("Pa&&&&&0rd!x"));
+	}
+
+	@Test
+	@DisplayName("パスワードが null（パラメータが無い）でも、例外にならずに「8文字以上」のエラーになる")
+	void nullPassWord() {
+		assertTrue(logic.execute(null).contains("※パスワードは8文字以上で入力してください"));
+	}
+
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "Passw0rd! x", "Passw0rd!\tx", "Passw0rd!　x" })
 	@DisplayName("空白（半角スペース・タブ・全角スペース）を含むと「空白」のエラーになる")

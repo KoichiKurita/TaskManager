@@ -100,6 +100,13 @@ public class RegisterUserServlet extends HttpServlet {
 		String passWord = request.getParameter("pass-word");
 		String passWordConfirm = request.getParameter("pass-word-confirm");
 		
+		// パスワードの入力チェックは、エスケープする前の値で行う
+		// （エスケープすると & が &amp; の5文字になるなど、文字数が変わってしまうため。#45）
+		// ハッシュ化は、今までどおりエスケープした後の値で行う（保存済みのハッシュ値と照合できるように）
+		InputPwCheckLogic iptPwChkLgcBo = new InputPwCheckLogic();
+		ArrayList<String> pwErrorMessageList = iptPwChkLgcBo.execute(passWord);
+		ArrayList<String> pwConfirmErrorMessageList = iptPwChkLgcBo.execute(passWordConfirm);
+		
 		// ユーザID, パスワードに含まれるHTML特殊文字をエスケープする
 		EscapeCharacterLogic ecpCharLgcBo = new EscapeCharacterLogic();
 		userId = ecpCharLgcBo.execute(userId);
@@ -108,10 +115,6 @@ public class RegisterUserServlet extends HttpServlet {
 		
 		InputIdCheckLogic iptIdChkLgcBo = new InputIdCheckLogic();
 		ArrayList<String> idErrorMessageList = iptIdChkLgcBo.execute(userId);
-		
-		InputPwCheckLogic iptPwChkLgcBo = new InputPwCheckLogic();
-		ArrayList<String> pwErrorMessageList = iptPwChkLgcBo.execute(passWord);
-		ArrayList<String> pwConfirmErrorMessageList = iptPwChkLgcBo.execute(passWordConfirm);
 		
 		// パスワードと確認用パスワードが一致しているかチェックを行う
 		if (!(passWord.equals(passWordConfirm))){

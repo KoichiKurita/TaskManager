@@ -82,6 +82,12 @@ public class LoginServlet extends HttpServlet {
 		String userId = request.getParameter("user-ID");
 		String passWord = request.getParameter("pass-word");
 		
+		// パスワードの入力チェックは、エスケープする前の値で行う
+		// （エスケープすると & が &amp; の5文字になるなど、文字数が変わってしまうため。#45）
+		// ハッシュ化は、今までどおりエスケープした後の値で行う（保存済みのハッシュ値と照合できるように）
+		InputPwCheckLogic iptPwChkLgcBo = new InputPwCheckLogic();
+		ArrayList<String> pwErrorMessageList = iptPwChkLgcBo.execute(passWord);
+		
 		// ユーザID, パスワードに含まれるHTML特殊文字をエスケープする
 		EscapeCharacterLogic ecpCharLgcBo = new EscapeCharacterLogic();
 		userId = ecpCharLgcBo.execute(userId);
@@ -93,9 +99,7 @@ public class LoginServlet extends HttpServlet {
 		// ユーザID, パスワードの入力チェックを行う		
 		InputIdCheckLogic iptIdChkLgcBo = new InputIdCheckLogic();
 		ArrayList<String> idErrorMessageList = iptIdChkLgcBo.execute(user.getUserId());
-		
-		InputPwCheckLogic iptPwChkLgcBo = new InputPwCheckLogic();
-		ArrayList<String> pwErrorMessageList = iptPwChkLgcBo.execute(user.getPassWord());
+
 		
 		HashMap<String, ArrayList<String>> errorMessageMap = new HashMap<>();
 		errorMessageMap.put("userId" ,idErrorMessageList);
