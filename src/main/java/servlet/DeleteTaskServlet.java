@@ -1,7 +1,10 @@
 /**
  * DeleteTaskServlet.java
  * タスクの削除を処理するコントロールクラス
- * Getリクエストを受けると、確認画面の表示とタスク削除を実行する
+ * Getリクエストを受けると、削除の確認画面を表示する
+ * 確認画面の「削除」ボタン（action=delete）のPostリクエストでは、タスクを削除する
+ *
+ * データを変更する操作（削除）は、POSTでのみ受け付ける（CSRF対策）
  *
  * 認可（アクセス制御）について
  *   ・ログインユーザーのユーザIDは、必ずセッションから取得する（リクエストの値は信用しない）
@@ -31,7 +34,7 @@ public class DeleteTaskServlet extends HttpServlet {
 
 	/**
 	 * doGetメソッド
-	 * リクエストパラメータに応じて、削除の確認画面と削除処理結果画面にフォワードする
+	 * 削除の確認画面にフォワードする
 	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -74,28 +77,9 @@ public class DeleteTaskServlet extends HttpServlet {
 			forwardPath = "WEB-INF/jsp/deleteTaskConfirm.jsp";
 
 		} else if ("delete".equals(action)) {
-			// タスク削除をリクエストした時
-
-			// セッションスコープに保存されたタスク情報を取得
-			Task deleteTask = (Task)session.getAttribute("task");
-
-			if (deleteTask == null) {
-				// 削除対象のタスクが無い場合（確認画面を経由していない）
-				response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-				return;
-			}
-
-			// タスクを削除する（ログインユーザーが所有するタスクのみ削除される）
-			DeleteTaskLogic bo = new DeleteTaskLogic();
-			boolean result = bo.execute(deleteTask.getTaskId(), loginUser.getUserId());
-
-			if (result) {
-				// タスクの削除に成功したとき
-				forwardPath = "WEB-INF/jsp/deleteTaskOK.jsp";
-			} else {
-				// タスクの削除に失敗したとき
-				forwardPath = "WEB-INF/jsp/deleteTaskNG.jsp";
-			}
+			// 削除はPOSTでのみ受け付ける（GETでデータを変更しない）
+			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+			return;
 
 		} else {
 			// actionが無い、または想定外の値の場合
@@ -104,6 +88,49 @@ public class DeleteTaskServlet extends HttpServlet {
 		}
 
 		// 遷移先へフォワード
+		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
+		dispatcher.forward(request, response);
+	}
+
+	/**
+	 * doPostメソッド
+	 * 確認画面の「削除」ボタン（action=delete）の場合、確認したタスク（セッションに保存したもの）を削除する
+	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
+	 */
+	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+		if (!"delete".equals(request.getParameter("action"))) {
+			// actionが無い、または想定外の値の場合
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
+
+		HttpSession session = request.getSession();
+		User loginUser = (User)session.getAttribute("user");
+		Task deleteTask = (Task)session.getAttribute("task");
+
+		if (deleteTask == null) {
+			// 確認画面を経由していない、または削除済み（画面の再読み込みによる二重送信など）
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
+
+		// タスクを削除する（ログインユーザーが所有するタスクのみ削除される）
+		DeleteTaskLogic bo = new DeleteTaskLogic();
+		boolean result = bo.execute(deleteTask.getTaskId(), loginUser.getUserId());
+
+		String forwardPath;
+		if (result) {
+			// タスクの削除に成功したとき
+			// 結果画面の表示用にリクエストスコープへ移し、セッションからは削除する
+			request.setAttribute("task", deleteTask);
+			session.removeAttribute("task");
+			forwardPath = "WEB-INF/jsp/deleteTaskOK.jsp";
+		} else {
+			// タスクの削除に失敗したとき
+			forwardPath = "WEB-INF/jsp/deleteTaskNG.jsp";
+		}
+
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}

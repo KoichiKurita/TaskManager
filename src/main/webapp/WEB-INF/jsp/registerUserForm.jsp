@@ -68,6 +68,8 @@
 	
 	<%-- ユーザID, パスワード入力フォーム --%>
 	<form action="RegisterUserServlet" method="post">
+		<%-- CSRF対策：セッションのトークンを一緒に送る --%>
+		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		<%-- <jsp:include page="userForm.jsp"></jsp:include> --%>
 		
 		<label for="user-ID">

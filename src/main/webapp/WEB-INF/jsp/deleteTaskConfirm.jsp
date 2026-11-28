@@ -21,7 +21,12 @@
 	
 	<br>
 	
-	<button onclick="location.href='DeleteTaskServlet?action=delete'">削除</button>
+	<%-- データを変更する操作はPOSTで送り、CSRF対策のトークンを付ける --%>
+	<form action="DeleteTaskServlet" method="post" style="display: inline;">
+		<input type="hidden" name="action" value="delete">
+		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+		<button type="submit">削除</button>
+	</form>
 	
 	<br>
 	

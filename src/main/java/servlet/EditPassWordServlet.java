@@ -1,8 +1,11 @@
 /**
  * EditPassWordServlet.java
  * パスワードの変更を処理するコントロールクラス
- * Getリクエストを受けると、パスワード画面とパスワード確認画面を表示する
- * Postリクエストを受けると、入力されたパスワードを検証し、遷移する
+ * Getリクエストを受けると、パスワード入力画面を表示する
+ * Postリクエストを受けると、入力されたパスワードを検証して確認画面を表示する。
+ * 確認画面の「登録」ボタン（action=register）のPostリクエストでは、パスワードを変更する
+ *
+ * データを変更する操作（パスワードの変更）は、POSTでのみ受け付ける（CSRF対策）
  */
 package servlet;
 
@@ -52,37 +55,20 @@ public class EditPassWordServlet extends HttpServlet {
 		// 動作を決定するリクエストパラメータを取得
 		String action = request.getParameter("action");
 		
-		if (action.equals("input")) {
+		if ("input".equals(action)) {
 			// パスワードの入力をリクエストしたとき			
 			
 			// タスク入力フォーム(editTaskForm.jsp)をフォワード先に指定
 			forwardPath = "WEB-INF/jsp/editPassWordForm.jsp";
 			
-		} else if (action.equals("register")) {
-			
-			// パスワード登録をリクエストしたとき
-			
-			// セッションスコープに保存されている新しいパスワードを含んだユーザ情報を取得する
-			HttpSession session = request.getSession();
-			User newUser = (User)session.getAttribute("newUser");
-			
-			// 変更されたパスワードを登録する
-			EditPassWordLogic edtPWLgcBo = new EditPassWordLogic();
-			boolean result = edtPWLgcBo.execute(newUser);
-			
-			if (result) {
-				// パスワードの登録に成功したとき
-				
-				// セッションスコープに保存されているログインユーザ情報を新しいパスワードのもので更新する
-				session.setAttribute("user", newUser);
-				
-				// editPassWordOK.jspをフォワード先に指定する
-				forwardPath = "WEB-INF/jsp/editPassWordOK.jsp";
-			} else {
-				// パスワードの登録に失敗したとき
-				// editPassWordNG.jspをフォワード先に指定
-				forwardPath = "WEB-INF/jsp/editPassWordNG.jsp";
-			}
+		} else if ("register".equals(action)) {
+			// この操作はPOSTでのみ受け付ける（GETでデータを変更しない。CSRF対策）
+			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+			return;
+		} else {
+			// actionが無い、または想定外の値の場合
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
 		}
 		
 		// 遷移先へフォワード
@@ -92,11 +78,18 @@ public class EditPassWordServlet extends HttpServlet {
 
 	/**
 	 * doPostメソッド
-	 * 入力されたパスワードを検証する。検証結果に応じて遷移先を変える。
+	 * 確認画面の「登録」ボタンの場合はパスワードを変更する。
+	 * それ以外（入力画面からの送信）の場合は、入力されたパスワードを検証する。検証結果に応じて遷移先を変える。
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
+
+		// 確認画面の「登録」ボタン（action=register）の場合
+		if ("register".equals(request.getParameter("action"))) {
+			registerPassWord(request, response);
+			return;
+		}
+
 		
 		// postされた現在のパスワード, 新しいパスワードを取得
 		String currentPassWord = request.getParameter("current-pass-word");
@@ -176,6 +169,57 @@ public class EditPassWordServlet extends HttpServlet {
 		request.setAttribute("errorMessageMap", errorMessageMap);
 		
 		// 指定されたページへフォワード
+		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
+		dispatcher.forward(request, response);
+	}
+
+	/**
+	 * registerPassWordメソッド
+	 * 確認画面で確認した新しいパスワード（セッションに保存したもの）を登録する
+	 */
+	private void registerPassWord(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+		// フォワード先
+		String forwardPath = null;
+
+		
+		// パスワード登録をリクエストしたとき
+		
+		// セッションスコープに保存されている新しいパスワードを含んだユーザ情報を取得する
+		HttpSession session = request.getSession();
+		User newUser = (User)session.getAttribute("newUser");
+
+		if (newUser == null) {
+			// 確認画面を経由していない、または変更済み（画面の再読み込みによる二重送信など）
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
+		
+		// 変更されたパスワードを登録する
+		EditPassWordLogic edtPWLgcBo = new EditPassWordLogic();
+		boolean result = edtPWLgcBo.execute(newUser);
+		
+		if (result) {
+			// パスワードの登録に成功したとき
+			
+			// セッションスコープに保存されているログインユーザ情報を新しいパスワードのもので更新する
+			session.setAttribute("user", newUser);
+
+			// 確認画面用に保存していた情報（平文のパスワードを含む）をセッションから削除する
+			session.removeAttribute("newUser");
+			session.removeAttribute("sessionCurrentPassWord");
+			session.removeAttribute("sessionNewPassWord");
+			session.removeAttribute("sessionNewPassWordConfirm");
+			
+			// editPassWordOK.jspをフォワード先に指定する
+			forwardPath = "WEB-INF/jsp/editPassWordOK.jsp";
+		} else {
+			// パスワードの登録に失敗したとき
+			// editPassWordNG.jspをフォワード先に指定
+			forwardPath = "WEB-INF/jsp/editPassWordNG.jsp";
+		}
+
+		// 遷移先へフォワード
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}

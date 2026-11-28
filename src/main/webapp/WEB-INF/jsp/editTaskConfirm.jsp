@@ -22,7 +22,12 @@
 	<br>
 	
 	<button onclick="location.href='EditTaskServlet?action=input'">入力画面に戻る</button>
-	<button onclick="location.href='EditTaskServlet?action=register'">登録</button>
+	<%-- データを変更する操作はPOSTで送り、CSRF対策のトークンを付ける --%>
+	<form action="EditTaskServlet" method="post" style="display: inline;">
+		<input type="hidden" name="action" value="register">
+		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+		<button type="submit">登録</button>
+	</form>
 	
 	<br>
 	

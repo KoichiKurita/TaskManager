@@ -41,6 +41,12 @@ session_id() {
 	awk '$6 == "JSESSIONID" { print $7 }' "$1" | tail -1
 }
 
+# 画面のフォームに埋め込まれたCSRFトークンを取り出す（$1=Cookieファイル）
+token() {
+	curl -s -b "$1" -c "$1" -A 'session-check' "$BASE/LoginServlet" \
+		| grep -o 'name="csrfToken" value="[^"]*"' | head -1 | sed 's/.*value="\([^"]*\)"/\1/'
+}
+
 # 指定したセッションIDだけを付けて、ステータスコードを返す（攻撃者の視点）
 status_with_id() {
 	curl -s -o /dev/null -w '%{http_code}' -A 'session-check' -H "Cookie: JSESSIONID=$1" "$2"
@@ -53,9 +59,11 @@ JAR="$WORK/victim.txt"
 
 # テスト用ユーザーが無ければ登録しておく（登録済みなら失敗するが、無視してよい）
 curl -s -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/RegisterUserServlet" \
+	--data-urlencode "csrfToken=$(token "$JAR")" \
 	--data-urlencode "user-ID=$USER_ID" --data-urlencode "pass-word=$PASS" \
 	--data-urlencode "pass-word-confirm=$PASS"
-curl -s -o /dev/null -c "$JAR" -b "$JAR" "$BASE/RegisterUserServlet?action=register"
+curl -s -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/RegisterUserServlet" \
+	--data-urlencode "csrfToken=$(token "$JAR")" --data-urlencode "action=register"
 rm -f "$JAR"
 
 # ---- 1. ログイン前のセッションIDを取得（攻撃者が用意して、相手に使わせるID） ----
@@ -67,7 +75,9 @@ if [[ -z "$BEFORE_ID" ]]; then
 fi
 
 # ---- 2. そのセッションIDのまま、相手（被害者）がログインする ----
+LOGIN_TOKEN="$(grep -o 'name="csrfToken" value="[^"]*"' "$WORK/login_form.html" | head -1 | sed 's/.*value="\([^"]*\)"/\1/')"
 curl -s -o /dev/null -D "$WORK/h_login.txt" -c "$JAR" -b "$JAR" -A 'session-check' -X POST "$BASE/LoginServlet" \
+	--data-urlencode "csrfToken=$LOGIN_TOKEN" \
 	--data-urlencode "user-ID=$USER_ID" --data-urlencode "pass-word=$PASS"
 AFTER_ID="$(session_id "$JAR")"
 
@@ -110,7 +120,8 @@ fi
 # ---- 5. ログアウト後は使えない ----
 echo
 echo "[ログアウト]"
-curl -s -o /dev/null -c "$JAR" -b "$JAR" -A 'session-check' "$BASE/LogoutServlet?action=logout"
+curl -s -o /dev/null -c "$JAR" -b "$JAR" -A 'session-check' -X POST "$BASE/LogoutServlet" \
+	--data-urlencode "csrfToken=$(token "$JAR")" --data-urlencode "action=logout"
 check "ログアウト後、そのIDでは入れない" 302 "$(status_with_id "$AFTER_ID" "$BASE/TaskMenuServlet")"
 
 echo

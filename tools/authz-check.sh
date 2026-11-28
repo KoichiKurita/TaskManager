@@ -14,7 +14,9 @@
 #   2. ユーザーAでタスクを1件登録し、そのタスクIDを調べる
 #   3. ユーザーAで、自分のタスクの編集画面・削除確認画面が開けること（200）を確認する
 #   4. ユーザーBで、Aのタスクの編集画面・削除確認画面・編集の登録・削除が
-#      できないこと（404・400、またはNG画面）を確認する
+#      できないこと（404・400）を確認する
+#
+# POSTリクエストには、CSRF対策のトークンを付けて送る（トークンはログイン画面のフォームから取り出す）
 #   5. Aのタスクが残っていること（Bに削除されていないこと）を確認する
 #
 # ※本番環境では実行しないこと（テスト用のユーザーとタスクが作られるため）
@@ -37,6 +39,19 @@ status() {
 	curl -s -o /dev/null -w '%{http_code}' -b "$jar" -c "$jar" -A 'authz-check' "$@"
 }
 
+# 画面のフォームに埋め込まれたCSRFトークンを取り出す（$1=Cookieファイル）
+token() {
+	curl -s -b "$1" -c "$1" -A 'authz-check' "$BASE/LoginServlet" \
+		| grep -o 'name="csrfToken" value="[^"]*"' | head -1 | sed 's/.*value="\([^"]*\)"/\1/'
+}
+
+# CSRFトークンを付けてPOSTし、ステータスコードを返す（$1=Cookieファイル, $2=URL, 残り=curlの引数）
+post() {
+	local jar="$1" url="$2"; shift 2
+	local t; t="$(token "$jar")"
+	status "$jar" -X POST "$url" --data-urlencode "csrfToken=$t" "$@"
+}
+
 # 本文を返す
 body() {
 	local jar="$1"; shift
@@ -57,11 +72,11 @@ check() {
 # ユーザー登録（登録済みの場合は失敗するが、無視してよい）とログイン
 register_and_login() {
 	local jar="$1" user="$2"
-	status "$jar" -X POST "$BASE/RegisterUserServlet" \
+	post "$jar" "$BASE/RegisterUserServlet" \
 		--data-urlencode "user-ID=$user" --data-urlencode "pass-word=$PASS" \
 		--data-urlencode "pass-word-confirm=$PASS" >/dev/null
-	status "$jar" "$BASE/RegisterUserServlet?action=register" >/dev/null
-	status "$jar" -X POST "$BASE/LoginServlet" \
+	post "$jar" "$BASE/RegisterUserServlet" --data-urlencode "action=register" >/dev/null
+	post "$jar" "$BASE/LoginServlet" \
 		--data-urlencode "user-ID=$user" --data-urlencode "pass-word=$PASS" >/dev/null
 }
 
@@ -81,10 +96,10 @@ fi
 # ---- 2. ユーザーAでタスクを登録し、タスクIDを調べる ----
 DEADLINE="$(date -d '+7 day' +%F)"
 TITLE="authz-check-$(date +%s)"
-status "$JAR_A" -X POST "$BASE/AddTaskServlet" \
+post "$JAR_A" "$BASE/AddTaskServlet" \
 	--data-urlencode "title=$TITLE" --data-urlencode "contents=認可の確認用" \
 	--data-urlencode "deadline=$DEADLINE" --data-urlencode "priority=high" >/dev/null
-status "$JAR_A" "$BASE/AddTaskServlet?action=register" >/dev/null
+post "$JAR_A" "$BASE/AddTaskServlet" --data-urlencode "action=register" >/dev/null
 
 TASK_ID="$(body "$JAR_A" "$BASE/TaskMenuServlet" | grep -o 'taskId=[0-9]*' | cut -d= -f2 | sort -n | tail -1)"
 if [[ -z "$TASK_ID" ]]; then
@@ -110,9 +125,9 @@ check "BがAのタスクの編集画面を開く" 404 \
 check "BがAのタスクの削除確認画面を開く" 404 \
 	"$(status "$JAR_B" "$BASE/DeleteTaskServlet?action=confirm&taskId=$TASK_ID")"
 check "Bが確認画面を経由せずに編集の登録を実行する" 400 \
-	"$(status "$JAR_B" "$BASE/EditTaskServlet?action=register")"
+	"$(post "$JAR_B" "$BASE/EditTaskServlet" --data-urlencode "action=register")"
 check "Bが確認画面を経由せずに削除を実行する" 400 \
-	"$(status "$JAR_B" "$BASE/DeleteTaskServlet?action=delete")"
+	"$(post "$JAR_B" "$BASE/DeleteTaskServlet" --data-urlencode "action=delete")"
 check "Bが不正なタスクIDを指定する" 400 \
 	"$(status "$JAR_B" "$BASE/DeleteTaskServlet?action=confirm&taskId=1%20OR%201%3D1")"
 
@@ -127,7 +142,7 @@ fi
 
 # 後片付け：Aのテスト用タスクを削除する
 status "$JAR_A" "$BASE/DeleteTaskServlet?action=confirm&taskId=$TASK_ID" >/dev/null
-status "$JAR_A" "$BASE/DeleteTaskServlet?action=delete" >/dev/null
+post "$JAR_A" "$BASE/DeleteTaskServlet" --data-urlencode "action=delete" >/dev/null
 
 echo
 if [[ "$FAILED" == 0 ]]; then

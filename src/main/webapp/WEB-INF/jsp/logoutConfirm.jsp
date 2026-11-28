@@ -16,7 +16,12 @@
 	
 	<p>ログアウトしますか？</p>
 	
-	<button onclick="location.href='LogoutServlet?action=logout'">はい</button>
+	<%-- データを変更する操作はPOSTで送り、CSRF対策のトークンを付ける --%>
+	<form action="LogoutServlet" method="post" style="display: inline;">
+		<input type="hidden" name="action" value="logout">
+		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+		<button type="submit">はい</button>
+	</form>
 	<button onclick="location.href='MainMenuServlet'">いいえ</button>
 	
 	<br>

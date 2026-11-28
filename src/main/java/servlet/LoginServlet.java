@@ -21,6 +21,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import filter.CsrfTokenFilter;
+
 import model.EscapeCharacterLogic;
 import model.InputIdCheckLogic;
 import model.InputPwCheckLogic;
@@ -118,6 +120,9 @@ public class LoginServlet extends HttpServlet {
 				// ログイン前のセッションIDを攻撃者に知られていても、ログイン後のセッションには使えなくなる
 				HttpSession session = request.getSession();
 				request.changeSessionId();
+				
+				// CSRFトークンも、ログインを境に新しいものにする
+				CsrfTokenFilter.regenerateToken(session);
 				
 				// セッションスコープにユーザ情報を保存する
 				session.setAttribute("user", user);
