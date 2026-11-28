@@ -226,4 +226,56 @@ public class UsersDAO {
 		
 		return true;
 	}
+
+	/**
+	 * deleteUserWithTasksメソッド
+	 * ユーザーと、そのユーザーのタスクを、1つのトランザクションで削除する
+	 *
+	 * users と tasks には外部キーが無いため、ユーザーだけを削除すると、タスクが持ち主のいないデータとして残る。
+	 * また、2つの DELETE を別々に実行すると、途中で失敗したときに、片方だけが削除された状態になる。
+	 * トランザクションにすると、両方とも削除されるか、どちらも削除されないかの、どちらかになる。
+	 * @param userId 削除するユーザーのユーザID
+	 * @return ユーザーを1件削除できたらtrue（ユーザーが見つからなければfalse。その場合は何も削除しない）
+	 */
+	public boolean deleteUserWithTasks(String userId) {
+
+		try (Connection conn = ConnectionPool.getConnection()) {
+			// 自動コミットを止めて、トランザクションを始める
+			conn.setAutoCommit(false);
+			try (PreparedStatement deleteTasks = conn.prepareStatement("DELETE FROM tasks WHERE user_id = ?");
+					PreparedStatement deleteUser = conn.prepareStatement("DELETE FROM users WHERE user_id = ?")) {
+
+				// 先にタスクを削除する（タスクが0件でもよい）
+				deleteTasks.setString(1, userId);
+				int tasks = deleteTasks.executeUpdate();
+
+				// ユーザーを削除する
+				deleteUser.setString(1, userId);
+				int users = deleteUser.executeUpdate();
+
+				if (users != 1) {
+					// ユーザーが見つからない：タスクの削除も取り消す
+					conn.rollback();
+					log.warn("deleteUserWithTasks：ユーザーの削除件数が1件ではありませんでした（{}件） user={}", users, userId);
+					return false;
+				}
+
+				// 両方とも成功したので、確定する
+				conn.commit();
+				log.info("ユーザーを削除しました：user={} 削除したタスク={}件", userId, tasks);
+				return true;
+
+			} catch (SQLException e) {
+				// 途中で失敗した：それまでの削除をすべて取り消す
+				conn.rollback();
+				throw e;
+			} finally {
+				// プールに返す前に、自動コミットを元に戻す（次にこの接続を借りる処理に影響しないように）
+				conn.setAutoCommit(true);
+			}
+
+		} catch (SQLException e) {	// データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("deleteUserWithTasks：DBの処理中に例外が発生しました", e);
+		}
+	}
 }
