@@ -10,7 +10,13 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class HealthCheckDAO {
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(HealthCheckDAO.class);
 
 	// DBの応答を待つ最大秒数
 	private static final int TIMEOUT_SECONDS = 3;
@@ -31,13 +37,13 @@ public class HealthCheckDAO {
 			}
 
 		} catch (ClassNotFoundException | SQLException e) {
-			System.out.println("ヘルスチェック：DBに接続できません（" + e.getMessage() + "）");
+			log.warn("ヘルスチェック：DBに接続できません（{}）", e.getMessage());
 			return false;
 
 		} catch (LinkageError e) {
 			// 設定ファイル（taskmanager.properties）が読めない場合、
 			// AuthenticationInfoのクラス初期化に失敗してここに来る
-			System.out.println("ヘルスチェック：認証情報の設定を読み込めません（" + e + "）");
+			log.error("ヘルスチェック：認証情報の設定を読み込めません", e);
 			return false;
 		}
 	}

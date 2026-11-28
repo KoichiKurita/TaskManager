@@ -18,9 +18,15 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import model.Task;
 
 public class TasksDAO {
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(TasksDAO.class);
 	
 	/**
 	 * getAllTasksメソッド
@@ -64,9 +70,7 @@ public class TasksDAO {
 			}
 			
 		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("getAllTasks：DBの処理中に例外が発生しました", e);
 			return null;
 		}
 		
@@ -119,9 +123,7 @@ public class TasksDAO {
 			}
 			
 		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("getTask：DBの処理中に例外が発生しました", e);
 			return null;
 		}
 		
@@ -162,15 +164,12 @@ public class TasksDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 追加したデータが1件でない場合、登録処理終了
-				System.out.println("データベースへの登録件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("addTask：データベースへの登録件数が1件ではありませんでした（{}件）", result);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("addTask：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -215,15 +214,12 @@ public class TasksDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 変更したデータが1件でない場合（存在しない、または他のユーザーのタスク）、処理終了
-				System.out.println("データベースへの変更件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("editTask：データベースへの変更件数が1件ではありませんでした（{}件） taskId={} user={}", result, task.getTaskId(), loginUserId);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("editTask：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -264,15 +260,12 @@ public class TasksDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 削除したデータが1件でない場合（存在しない、または他のユーザーのタスク）、処理終了
-				System.out.println("データベースへの削除件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("deleteTask：データベースへの削除件数が1件ではありませんでした（{}件） taskId={} user={}", result, taskId, loginUserId);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("deleteTask：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -309,15 +302,12 @@ public class TasksDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result < 1) {	// 削除したデータが1件未満の場合、登録処理終了
-				System.out.println("データベースへの削除件数が1件未満でした");
-				System.out.println("処理を終了します");
+				log.warn("deleteAllTasksForUser：データベースへの削除件数が1件未満でした（{}件）", result);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("deleteAllTasksForUser：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		

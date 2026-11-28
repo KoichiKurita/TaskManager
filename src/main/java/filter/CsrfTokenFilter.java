@@ -31,9 +31,17 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import model.ClientIp;
+
 @WebFilter("/*")
 public class CsrfTokenFilter extends HttpFilter {
 	private static final long serialVersionUID = 1L;
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(CsrfTokenFilter.class);
 
 	// セッションとフォームで使うトークンの名前（JSPでは ${sessionScope.csrfToken} で参照する）
 	public static final String TOKEN_NAME = "csrfToken";
@@ -73,7 +81,7 @@ public class CsrfTokenFilter extends HttpFilter {
 		if ("POST".equalsIgnoreCase(request.getMethod())) {
 			String requestToken = request.getParameter(TOKEN_NAME);
 			if (!isSameToken(sessionToken, requestToken)) {
-				System.out.println("CSRFトークンが一致しないPOSTリクエストを拒否しました：" + path);
+				log.warn("CSRFトークンが一致しないPOSTリクエストを拒否しました：path={} ip={}", path, ClientIp.of(request));
 				response.sendError(HttpServletResponse.SC_FORBIDDEN);
 				return;
 			}

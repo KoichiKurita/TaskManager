@@ -25,6 +25,9 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import filter.CsrfTokenFilter;
 
 import model.ClientIp;
@@ -41,6 +44,9 @@ import model.User;
 @WebServlet("/LoginServlet")
 public class LoginServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(LoginServlet.class);
        
     /**
      * コンストラクタ
@@ -130,7 +136,7 @@ public class LoginServlet extends HttpServlet {
 			// ログイン処理の結果によって、フォワード先を変える
 			if (lockSeconds > 0) {
 				// ログインを制限している場合
-				System.out.println("ログインを制限中のため拒否しました：user=" + user.getUserId() + " ip=" + clientIp);
+				log.warn("ログインを制限中のため拒否しました：user={} ip={}", user.getUserId(), clientIp);
 				
 				// 429 Too Many Requests と、再試行できるまでの秒数を返す
 				response.setStatus(429);
@@ -174,7 +180,7 @@ public class LoginServlet extends HttpServlet {
 				
 				// 失敗を記録する（上限に達したら、次からログインを制限する）
 				limiter.recordFailure(user.getUserId(), clientIp);
-				System.out.println("ログインに失敗しました：user=" + user.getUserId() + " ip=" + clientIp);
+				log.warn("ログインに失敗しました：user={} ip={}", user.getUserId(), clientIp);
 				
 				// エラーメッセージを生成
 				ArrayList<String> LoginErrorMessage = new ArrayList<>();
