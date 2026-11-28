@@ -48,8 +48,8 @@
 <c:choose>
 	<%-- 入力画面に初めてアクセスしたとき --%>
 	<c:when test="${errorMessageMap == null}" >
-		<span style="color: red;">※半角英数8文字以上50文字以下</span><br>
-		<span style="color: red;">※空白文字は利用不可</span><br>
+		<span style="color: red;">※半角英数字と「-」「_」で8文字以上50文字以下</span><br>
+		<span style="color: red;">※空白・ほかの記号・全角文字は利用不可</span><br>
 	</c:when>
 	
 	<%-- ユーザIDが登録できず、入力画面に戻ってきたとき --%>
