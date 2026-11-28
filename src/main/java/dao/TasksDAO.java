@@ -147,6 +147,10 @@ public class TasksDAO {
 		if (query.priorityFilter() != null) {
 			sql.append(" AND priority = ?");
 		}
+		if (query.keywordPattern() != null) {
+			// タスク名・タスク内容のどちらかに含むもの（! を「次の文字をただの文字として扱う」印にする。#70）
+			sql.append(" AND (title LIKE ? ESCAPE '!' OR contents LIKE ? ESCAPE '!')");
+		}
 	}
 	
 	/**
@@ -162,6 +166,10 @@ public class TasksDAO {
 		}
 		if (query.priorityFilter() != null) {
 			pStmt.setString(i++, query.priorityFilter());
+		}
+		if (query.keywordPattern() != null) {
+			pStmt.setString(i++, query.keywordPattern());
+			pStmt.setString(i++, query.keywordPattern());
 		}
 		return i;
 	}

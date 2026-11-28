@@ -84,4 +84,60 @@ class TaskQueryTest {
 		assertEquals("sort=priority&status=incomplete&priority=high", TaskQuery.of("priority", "incomplete", "high").getQueryString());
 		assertEquals("sort=deadline_asc&status=all&priority=all", TaskQuery.of("x&page=9", "<script>", "high\r\nSet-Cookie: a=b").getQueryString());
 	}
+
+	// ---- キーワード検索（#70） ----
+
+	@Test
+	@DisplayName("キーワードが無い・空白だけなら、探さない")
+	void noKeyword() {
+		assertEquals("", TaskQuery.DEFAULT.getKeyword());
+		assertNull(TaskQuery.DEFAULT.keywordPattern());
+		assertNull(TaskQuery.of(null, null, null, null).keywordPattern());
+		assertNull(TaskQuery.of(null, null, null, " \u3000\t ").keywordPattern());
+		assertEquals("sort=deadline_asc&status=all&priority=all", TaskQuery.of(null, null, null, "  ").getQueryString());
+	}
+
+	@Test
+	@DisplayName("キーワードの前後の空白（全角も）を取り除き、「含む」で探す")
+	void keyword() {
+		TaskQuery q = TaskQuery.of(null, null, null, "\u3000 会議 ");
+		assertEquals("会議", q.getKeyword());
+		assertEquals("%会議%", q.keywordPattern());
+	}
+
+	@Test
+	@DisplayName("LIKE で特別な意味を持つ % _ ! は、! を付けてただの文字として探す")
+	void likeEscape() {
+		assertEquals("%10!%%", TaskQuery.of(null, null, null, "10%").keywordPattern());
+		assertEquals("%a!_b%", TaskQuery.of(null, null, null, "a_b").keywordPattern());
+		assertEquals("%!!注意%", TaskQuery.of(null, null, null, "!注意").keywordPattern());
+	}
+
+	@Test
+	@DisplayName("HTML特殊文字は、そのまま探す（入力のまま保存しているため。#78）")
+	void htmlCharacters() {
+		assertEquals("%a&b%", TaskQuery.of(null, null, null, "a&b").keywordPattern());
+		assertEquals("%<b>%", TaskQuery.of(null, null, null, "<b>").keywordPattern());
+		assertEquals("%\"'%", TaskQuery.of(null, null, null, "\"'").keywordPattern());
+	}
+
+	@Test
+	@DisplayName("キーワードは50文字まで（絵文字の途中で切らない）")
+	void keywordMaxLength() {
+		String fifty = "あ".repeat(50);
+		assertEquals(fifty, TaskQuery.of(null, null, null, fifty + "いう").getKeyword());
+		String emoji = "\uD83D\uDE00".repeat(51);	// 1文字が2つの char でできている絵文字を51文字
+		String kept = TaskQuery.of(null, null, null, emoji).getKeyword();
+		assertEquals(50, kept.codePointCount(0, kept.length()));
+		assertEquals(100, kept.length());
+	}
+
+	@Test
+	@DisplayName("クエリ文字列では、キーワードをURLエンコードする")
+	void keywordQueryString() {
+		assertEquals("sort=priority&status=all&priority=all&keyword=%E4%BC%9A%E8%AD%B0",
+				TaskQuery.of("priority", null, null, "会議").getQueryString());
+		assertEquals("sort=deadline_asc&status=all&priority=all&keyword=%22%3E%3Cscript%3E",
+				TaskQuery.of(null, null, null, "\"><script>").getQueryString());
+	}
 }
