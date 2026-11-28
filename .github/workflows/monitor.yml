@@ -1,0 +1,74 @@
+# monitor.yml
+# 本番の死活監視（#69）
+# ・30分ごとに、本番のヘルスチェック（/health）と、HTTPS証明書の残り日数を確かめる
+# ・問題があればワークフローを失敗させる。失敗すると、GitHub からメールで通知が届く
+#   （通知の設定：GitHub の Settings > Notifications > System > Actions）
+# ・手動実行（workflow_dispatch）では、証明書の残り日数の基準を変えて、失敗したときの通知も試せる
+#
+# 注意：公開リポジトリで60日間コミットが無いと、GitHub が定期実行（schedule）を止める。
+#       止まったときは、Actions の画面から有効に戻す
+name: Monitor
+
+on:
+  schedule:
+    # 毎時17分・47分（UTC）。0分ちょうどは GitHub 全体で混み合い、遅れやすいのでずらす
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      min_cert_days:
+        description: 証明書の残り日数がこれより少なければ失敗にする（通知を試すときは 400 など大きな値にする）
+        required: false
+        default: "14"
+
+# このワークフローに与える権限は最小限（リポジトリの中身は使わない）
+permissions: {}
+
+# 前の実行が終わっていなければ、待たずに新しい実行を始めない（重ならないように）
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+env:
+  APP_URL: https://ik1-128-70577.vs.sakura.ne.jp/TaskManager
+  HOST: ik1-128-70577.vs.sakura.ne.jp
+
+jobs:
+  monitor:
+    name: monitor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: ヘルスチェック（/health が status=OK・db=UP を返すか）
+        run: |
+          set -euo pipefail
+          # デプロイの直後などで一時的に応答しないことがあるので、20秒おきに3回までやり直す
+          #   -f：HTTPのステータスが 400 以上なら失敗にする
+          #   --retry-all-errors：接続できない場合も、エラーのステータスの場合も、やり直す
+          BODY="$(curl -fsS --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors "$APP_URL/health")"
+          echo "応答：$BODY"
+          if [[ "$BODY" != *"status=OK"* || "$BODY" != *"db=UP"* ]]; then
+            echo "::error::ヘルスチェックが正常ではありません：$BODY"
+            exit 1
+          fi
+
+      - name: HTTPS証明書の残り日数
+        env:
+          # 手動実行の入力は、コマンドに直接埋め込まず、環境変数で受け取る（コマンドを書き換えられないように）
+          MIN_CERT_DAYS: ${{ inputs.min_cert_days || '14' }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$MIN_CERT_DAYS" =~ ^[0-9]{1,4}$ ]]; then
+            echo "::error::min_cert_days には数字を指定してください：$MIN_CERT_DAYS"
+            exit 1
+          fi
+          # 証明書の有効期限を取り出す（例：notAfter=Feb 20 03:12:45 2027 GMT）
+          END="$(openssl s_client -connect "$HOST:443" -servername "$HOST" </dev/null 2>/dev/null \
+            | openssl x509 -noout -enddate | cut -d= -f2)"
+          DAYS=$(( ( $(date -d "$END" +%s) - $(date +%s) ) / 86400 ))
+          echo "有効期限：$END（残り ${DAYS} 日・基準 ${MIN_CERT_DAYS} 日）"
+          # certbot は残り30日を切ると自動で更新する。14日を切っているなら、自動の更新が失敗している
+          if (( DAYS < MIN_CERT_DAYS )); then
+            echo "::error::証明書の残りが ${DAYS} 日です（基準 ${MIN_CERT_DAYS} 日）。certbot の自動更新を確かめてください"
+            exit 1
+          fi
