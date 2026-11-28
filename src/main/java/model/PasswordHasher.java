@@ -12,16 +12,11 @@
  *   例）pbkdf2_sha256$600000$q3Jz...$X0bA...
  *   繰り返し回数を値の中に持つので、将来回数を増やしても、古い値のまま照合できる
  *
- * 旧方式（このクラスより前の方式）
- *   SHA系のハッシュを1回だけ計算し、バイト列をUTF-8の文字列として保存していた。
- *   計算が速すぎることに加え、文字列への変換で情報が失われる不具合もあった。
- *   既存ユーザーは、次にログインしたときに新方式で保存し直す（LoginLogic）。
+ * 旧方式（SHA系のハッシュを1回だけ計算する方式）は、全ユーザーを新方式に移行したため、照合のコードを削除した。
+ * 新方式以外の値は、照合に必ず失敗する。
  */
 package model;
 
-import static contents.AuthenticationInfo.*;	// 旧方式のハッシュ化情報（ALGORITHM・FIXEDSOLT）
-
-import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -104,7 +99,7 @@ public final class PasswordHasher {
 
 	/**
 	 * needsRehashメソッド
-	 * 保存し直したほうがよいか（旧方式、または繰り返し回数が今の設定より少ない）
+	 * 保存し直したほうがよいか（新方式の形式でない、または繰り返し回数が今の設定より少ない）
 	 */
 	public static boolean needsRehash(String stored) {
 		if (!isCurrentFormat(stored)) {
@@ -114,33 +109,6 @@ public final class PasswordHasher {
 			return Integer.parseInt(stored.trim().split("\\$")[1]) < ITERATIONS;
 		} catch (NumberFormatException e) {
 			return true;
-		}
-	}
-
-	/**
-	 * verifyLegacyメソッド
-	 * 旧方式で保存されているハッシュ値と一致するか確認する（既存ユーザーの移行用）
-	 * 旧方式の計算方法を、以前の User.hashPassWord() と同じ手順で再現する
-	 * @param userId ユーザーID（旧方式ではソルトの一部として使っていた）
-	 * @param passWord 入力されたパスワード
-	 * @param stored DBに保存されている文字列
-	 * @return 一致すればtrue
-	 */
-	public static boolean verifyLegacy(String userId, String passWord, String stored) {
-		if (userId == null || passWord == null || stored == null) {
-			return false;
-		}
-		try {
-			MessageDigest md = MessageDigest.getInstance(ALGORITHM);
-			md.update((passWord + userId + FIXEDSOLT).getBytes());
-			String legacy = new String(md.digest(), "UTF-8");
-			// DBの列が CHAR 型のため、末尾の空白は取り除かれて保存・取得される。両方の末尾の空白を除いて比べる
-			byte[] expected = stripTrailingSpaces(stored).getBytes(StandardCharsets.UTF_8);
-			byte[] actual = stripTrailingSpaces(legacy).getBytes(StandardCharsets.UTF_8);
-			return MessageDigest.isEqual(expected, actual);
-		} catch (GeneralSecurityException | java.io.UnsupportedEncodingException e) {
-			e.printStackTrace();
-			return false;
 		}
 	}
 
@@ -157,13 +125,5 @@ public final class PasswordHasher {
 		} finally {
 			spec.clearPassword();	// メモリ上のパスワードを消す
 		}
-	}
-
-	private static String stripTrailingSpaces(String s) {
-		int end = s.length();
-		while (end > 0 && s.charAt(end - 1) == ' ') {
-			end--;
-		}
-		return s.substring(0, end);
 	}
 }

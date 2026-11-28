@@ -19,11 +19,4 @@ public class AuthenticationInfoDummy {
 	public static final String JDBC_URL = null;		// 実際に接続するDBのURL
 	public static final String DB_USER = null;		// 実際に接続するDBのユーザID
 	public static final String DB_PASS = null;		// 実際に接続するDBのパスワード
-	
-	// パスワードハッシュ化情報
-	// ハッシュアルゴリズム
-	public static final String ALGORITHM = null;
-	
-	// ソルト用固定文字列
-	public static final String FIXEDSOLT = null;
 }

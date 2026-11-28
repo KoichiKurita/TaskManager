@@ -2,7 +2,7 @@
  * AuthenticationInfo.java
  * 認証情報を格納するクラス
  *
- * 認証情報（DB接続情報・パスワードハッシュ化情報）はソースコードに直接書かず、
+ * 認証情報（DB接続情報）はソースコードに直接書かず、
  * サーバー上の設定ファイル（taskmanager.properties）から起動時に読み込む。
  * これにより、ソースコード・WARファイル・Git・クラウドストレージに秘密情報が含まれない。
  *
@@ -38,21 +38,12 @@ public final class AuthenticationInfo {
 	public static final String DB_USER;		// 実際に接続するDBのユーザID
 	public static final String DB_PASS;		// 実際に接続するDBのパスワード
 
-	// パスワードハッシュ化情報
-	// ハッシュアルゴリズム
-	public static final String ALGORITHM;
-
-	// ソルト用固定文字列
-	public static final String FIXEDSOLT;
-
 	// クラスの読み込み時に、設定ファイルから認証情報を読み込む
 	static {
 		Properties props = load(resolveConfigPath());
 		JDBC_URL  = required(props, "db.url");
 		DB_USER   = required(props, "db.user");
 		DB_PASS   = required(props, "db.password");
-		ALGORITHM = required(props, "hash.algorithm");
-		FIXEDSOLT = required(props, "hash.fixedsalt");
 	}
 
 	/**
