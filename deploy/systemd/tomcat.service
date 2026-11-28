@@ -1,0 +1,57 @@
+# ------------------------------------------------------------------
+# tomcat.service
+# TaskManager を動かす Tomcat 9 の systemd ユニット
+#
+# 置き場所：/etc/systemd/system/tomcat.service
+#
+# 以前の設定（Type=oneshot で startup.sh を実行する形）では、startup.sh が終わった時点で
+# systemd は「起動した」とみなし、Tomcat のプロセスを見張っていなかった。
+# そのため、Tomcat が落ちても active のままで、自動で再起動されなかった。
+#
+# この設定では、catalina.sh run で Tomcat を「前面」で動かし、systemd が Java のプロセスを直接見張る。
+#   ・Tomcat が異常終了したら、10秒後に自動で再起動する
+#   ・停止は、systemd が SIGTERM を送り、Tomcat が正常に停止する（終了コード 143 は正常として扱う）
+#   ・Tomcat の標準出力（アプリのログを含む）は、catalina.out ではなく journald に記録される
+#     （見るときは journalctl -u tomcat）
+#   ・メモリなどの起動オプションは、今までどおり /opt/tomcat/bin/setenv.sh で設定する
+# ------------------------------------------------------------------
+
+[Unit]
+Description=Apache Tomcat 9 (TaskManager)
+After=network-online.target mysqld.service
+Wants=network-online.target
+# 5分間に5回より多く再起動したら、あきらめる（設定の誤りなどで、再起動を繰り返し続けないように）
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=tomcat
+Group=tomcat
+Environment=CATALINA_HOME=/opt/tomcat
+Environment=CATALINA_BASE=/opt/tomcat
+# Tomcat が作るファイル（ログなど）を、tomcat グループ以外から読めないようにする
+UMask=0027
+
+ExecStart=/opt/tomcat/bin/catalina.sh run
+
+# SIGTERM で止めたときの Java の終了コード（128 + 15）は、正常な停止として扱う
+SuccessExitStatus=143
+TimeoutStopSec=60
+
+# 異常終了したら、10秒後に再起動する
+Restart=on-failure
+RestartSec=10
+
+# 守りの設定（Tomcat に必要の無い権限を持たせない）
+#   NoNewPrivileges：Tomcat から起動したプログラムが、root などの権限を得られないようにする
+#   PrivateTmp     ：/tmp をほかのサービスと共有しない
+#   ProtectSystem  ：/usr・/boot・/etc を読み取り専用にする（/opt/tomcat には書き込める）
+#   ProtectHome    ：/home・/root を見えなくする
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
