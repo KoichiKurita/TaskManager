@@ -16,6 +16,8 @@
 	<h1>タスク追加</h1>
 	
 	<form action="AddTaskServlet" method="post">
+		<%-- CSRF対策：セッションのトークンを一緒に送る --%>
+		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		<jsp:include page="taskForm.jsp"></jsp:include>
 	</form>
 	

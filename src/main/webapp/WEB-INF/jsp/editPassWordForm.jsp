@@ -62,6 +62,8 @@
 	
 	<%-- パスワード入力フォーム --%>
 	<form action="EditPassWordServlet" method="post">
+		<%-- CSRF対策：セッションのトークンを一緒に送る --%>
+		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		
 		<label for="current-pass-word">
 			現在のパスワード<span style="color:red;">（必須）</span>：<br>

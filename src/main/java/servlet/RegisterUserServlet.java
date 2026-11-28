@@ -1,7 +1,10 @@
 /**
  * RegisterUserServlet.java
  * Getリクエストを受けると、新規ユーザ登録画面を表示するコントローラクラス
- * Postリクエストを受けると、ユーザ情報を登録する
+ * Postリクエストを受けると、入力されたユーザ情報を検証して確認画面を表示する。
+ * 確認画面の「登録」ボタン（action=register）のPostリクエストでは、ユーザ情報を登録する
+ *
+ * データを変更する操作（登録）は、POSTでのみ受け付ける（CSRF対策）
  */
 package servlet;
 
@@ -16,6 +19,8 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+
+import filter.CsrfTokenFilter;
 
 import model.CheckUserLogic;
 import model.EscapeCharacterLogic;
@@ -54,41 +59,20 @@ public class RegisterUserServlet extends HttpServlet {
 		// 動作を決定するリクエストパラメータを取得
 		String action = request.getParameter("action");
 		
-		if (action.equals("input")) {
+		if ("input".equals(action)) {
 			
 			// ユーザ入力をリクエストしたとき
 			// ユーザ入力フォーム(addTaskForm.jsp)をフォワード先に指定する
 			forwardPath = "WEB-INF/jsp/registerUserForm.jsp";
 			
-		} else if (action.equals("register")) {
-			
-			// ユーザ登録をリクエストしたとき			
-			// リクエストスコープに保存されたユーザ情報を取得
-			HttpSession session = request.getSession();
-			User registerUser = (User)session.getAttribute("registerUser");
-			
-			// ユーザ情報を登録する
-			RegisterUserLogic RgsUsrLgcBo = new RegisterUserLogic();
-			boolean resultRegisterUser = RgsUsrLgcBo.execute(registerUser);
-			
-			if (resultRegisterUser) {
-				// 新規ユーザ登録成功（登録したユーザーでログインした状態になる）
-				
-				// セッションIDを新しいものに変更する（セッション固定攻撃への対策）
-				request.changeSessionId();
-				
-				// セッションスコープにユーザ情報を保存する
-				session.setAttribute("user", registerUser);
-				
-				// registerUserOK.jspをフォワード先へ指定する
-				forwardPath = "WEB-INF/jsp/registerUserOK.jsp";
-				
-			} else {
-				// 新規ユーザ登録失敗
-				
-				// registerUserNG.jspをフォワード先へ指定する
-				forwardPath = "WEB-INF/jsp/registerUserNG.jsp";
-			}
+		} else if ("register".equals(action)) {
+			// この操作はPOSTでのみ受け付ける（GETでデータを変更しない。CSRF対策）
+			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+			return;
+		} else {
+			// actionが無い、または想定外の値の場合
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
 		}
 		
 		// 指定されたページへフォワードする
@@ -98,11 +82,18 @@ public class RegisterUserServlet extends HttpServlet {
 
 	/**
 	 * doPostメソッド
-	 * 入力されたユーザID、パスワードを検証する。ユーザID、パスワードの要件を満たしている場合、登録する。
+	 * 確認画面の「登録」ボタンの場合はユーザ情報を登録する。
+	 * それ以外（入力画面からの送信）の場合は、入力されたユーザID、パスワードを検証する。
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
+
+		// 確認画面の「登録」ボタン（action=register）の場合
+		if ("register".equals(request.getParameter("action"))) {
+			registerUser(request, response);
+			return;
+		}
+
 		
 		// postされたユーザID, パスワードを取得
 		String userId = request.getParameter("user-ID");
@@ -200,6 +191,61 @@ public class RegisterUserServlet extends HttpServlet {
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 		
+	}
+
+	/**
+	 * registerUserメソッド
+	 * 確認画面で確認したユーザー（セッションに保存したもの）を登録する
+	 */
+	private void registerUser(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+		// フォワード先
+		String forwardPath = null;
+
+		
+		// 確認画面で確認したユーザ情報を、セッションスコープから取得する
+		HttpSession session = request.getSession();
+		User registerUser = (User)session.getAttribute("registerUser");
+
+		if (registerUser == null) {
+			// 確認画面を経由していない、または登録済み（画面の再読み込みによる二重送信など）
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
+		
+		// ユーザ情報を登録する
+		RegisterUserLogic RgsUsrLgcBo = new RegisterUserLogic();
+		boolean resultRegisterUser = RgsUsrLgcBo.execute(registerUser);
+		
+		if (resultRegisterUser) {
+			// 新規ユーザ登録成功（登録したユーザーでログインした状態になる）
+			
+			// セッションIDを新しいものに変更する（セッション固定攻撃への対策）
+			request.changeSessionId();
+			CsrfTokenFilter.regenerateToken(session);	// CSRFトークンもログインを境に作り直す
+
+			// 確認画面用に保存していた情報（平文のパスワードを含む）をセッションから削除する
+			session.removeAttribute("registerUser");
+			session.removeAttribute("sessionUserId");
+			session.removeAttribute("sessionPassWord");
+			session.removeAttribute("sessionPassWordConfirm");
+			
+			// セッションスコープにユーザ情報を保存する
+			session.setAttribute("user", registerUser);
+			
+			// registerUserOK.jspをフォワード先へ指定する
+			forwardPath = "WEB-INF/jsp/registerUserOK.jsp";
+			
+		} else {
+			// 新規ユーザ登録失敗
+			
+			// registerUserNG.jspをフォワード先へ指定する
+			forwardPath = "WEB-INF/jsp/registerUserNG.jsp";
+		}
+
+		// 遷移先へフォワード
+		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
+		dispatcher.forward(request, response);
 	}
 
 }

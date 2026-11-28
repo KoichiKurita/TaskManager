@@ -1,6 +1,10 @@
 /**
  * LogoutServlet.java
- * Getリクエストを受けると、ログアウトするコントローラクラス
+ * ログアウトを処理するコントローラクラス
+ * Getリクエストを受けると、ログアウトの確認画面を表示する
+ * 確認画面の「はい」ボタン（action=logout）のPostリクエストでは、ログアウトする
+ *
+ * ログアウトもPOSTでのみ受け付ける（罠のページから勝手にログアウトさせられるのを防ぐ。CSRF対策）
  */
 package servlet;
 
@@ -14,55 +18,54 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
-/**
- * Servlet implementation class LogoutServlet
- */
 @WebServlet("/LogoutServlet")
 public class LogoutServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-       
-    /**
-     * コンストラクタ
-     * @see HttpServlet#HttpServlet()
-     */
-    public LogoutServlet() {
-        super();
-        // TODO Auto-generated constructor stub
-    }
 
 	/**
 	 * doGetメソッド
-	 * リクエストパラメータに応じて、ログアウトの確認画面とログアウト完了画面にフォワードする
+	 * ログアウトの確認画面にフォワードする
 	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		
-		// フォワード先
-		String forwardPath = null;
-		
+
 		// 動作を決定するリクエストパラメータの取得
 		String action = request.getParameter("action");
-		
-		if (action.equals("confirm")) {
+
+		if ("confirm".equals(action)) {
 			// ログアウト確認画面をリクエストしたとき
-			// ログアウト確認画面(logoutConfirm.jsp)をフォワード先に指定する
-			forwardPath = "WEB-INF/jsp/logoutConfirm.jsp";
-		
-		} else if (action.equals("logout")) {
-			// ログアウトをリクエストしたとき
-			// ログアウトを実行する
-			// セッションスコープに保存されているユーザ情報とタスク情報を削除する
-			HttpSession session = request.getSession();
-			session.invalidate();
-			
-			// ログアウト完了画面(logoutOK.jsp)をフォワード先に指定する
-			forwardPath = "WEB-INF/jsp/logoutOK.jsp";
+			RequestDispatcher dispatcher = request.getRequestDispatcher("WEB-INF/jsp/logoutConfirm.jsp");
+			dispatcher.forward(request, response);
+
+		} else if ("logout".equals(action)) {
+			// ログアウトはPOSTでのみ受け付ける
+			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+
+		} else {
+			// actionが無い、または想定外の値の場合
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
 		}
-		 
-		// 遷移先へフォワード
-		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
-		dispatcher.forward(request, response);
 	}
 
+	/**
+	 * doPostメソッド
+	 * 確認画面の「はい」ボタン（action=logout）の場合、ログアウトする
+	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
+	 */
+	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+		if (!"logout".equals(request.getParameter("action"))) {
+			// actionが無い、または想定外の値の場合
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
+
+		// ログアウトを実行する（セッションごと破棄し、ユーザ情報・タスク情報・CSRFトークンを削除する）
+		HttpSession session = request.getSession();
+		session.invalidate();
+
+		// ログアウト完了画面(logoutOK.jsp)へフォワードする
+		RequestDispatcher dispatcher = request.getRequestDispatcher("WEB-INF/jsp/logoutOK.jsp");
+		dispatcher.forward(request, response);
+	}
 }

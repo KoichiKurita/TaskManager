@@ -1,8 +1,11 @@
 /**
  * EditTaskServlet.java
  * タスクの編集を処理するコントロールクラス
- * Getリクエストを受けると、タスク入力画面と入力確認画面を表示する
- * Postリクエストを受けると、入力されたタスク情報を検証し、遷移する
+ * Getリクエストを受けると、タスク入力画面を表示する
+ * Postリクエストを受けると、入力されたタスク情報を検証して確認画面を表示する。
+ * 確認画面の「登録」ボタン（action=register）のPostリクエストでは、タスクを更新する
+ *
+ * データを変更する操作（更新）は、POSTでのみ受け付ける（CSRF対策）
  *
  * 認可（アクセス制御）について
  *   ・ログインユーザーのユーザIDは、必ずセッションから取得する（リクエストの値は信用しない）
@@ -38,7 +41,7 @@ public class EditTaskServlet extends HttpServlet {
 
 	/**
 	 * doGetメソッド
-	 * リクエストパラメータに応じて、タスク入力画面とタスク登録完了画面にフォワードする
+	 * タスク入力画面にフォワードする
 	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -92,25 +95,9 @@ public class EditTaskServlet extends HttpServlet {
 			forwardPath = "WEB-INF/jsp/editTaskForm.jsp";
 
 		} else if ("register".equals(action)) {
-			// タスク登録をリクエストしたとき
-
-			if (task == null) {
-				// 編集中のタスクが無い場合（確認画面を経由していない）
-				response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-				return;
-			}
-
-			// 編集されたタスクを登録する（ログインユーザーが所有するタスクのみ更新される）
-			EditTaskLogic edtTskLgcBo = new EditTaskLogic();
-			boolean result = edtTskLgcBo.execute(task, loginUser.getUserId());
-
-			if (result) {
-				// タスクの登録に成功したとき
-				forwardPath = "WEB-INF/jsp/editTaskOK.jsp";
-			} else {
-				// タスクの登録に失敗したとき
-				forwardPath = "WEB-INF/jsp/editTaskNG.jsp";
-			}
+			// 更新はPOSTでのみ受け付ける（GETでデータを変更しない）
+			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+			return;
 
 		} else {
 			// actionが無い、または想定外の値の場合
@@ -125,10 +112,17 @@ public class EditTaskServlet extends HttpServlet {
 
 	/**
 	 * doPostメソッド
-	 * 入力されたタスク情報を検証する。検証結果に応じて遷移先を変える。
+	 * 確認画面の「登録」ボタンの場合はタスクを更新する。
+	 * それ以外（入力画面からの送信）の場合は、入力されたタスク情報を検証し、検証結果に応じて遷移先を変える。
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+		// 確認画面の「登録」ボタンの場合
+		if ("register".equals(request.getParameter("action"))) {
+			registerTask(request, response);
+			return;
+		}
 
 		// セッションスコープから編集前のタスクとログインユーザーを取得
 		HttpSession session = request.getSession();
@@ -185,6 +179,42 @@ public class EditTaskServlet extends HttpServlet {
 		session.setAttribute("task", newTask);
 
 		// 遷移先へフォワード
+		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
+		dispatcher.forward(request, response);
+	}
+
+	/**
+	 * registerTaskメソッド
+	 * 確認画面で確認したタスク（セッションに保存したもの）で、ログインユーザーのタスクを更新する
+	 */
+	private void registerTask(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+		HttpSession session = request.getSession();
+		User loginUser = (User)session.getAttribute("user");
+		Task task = (Task)session.getAttribute("task");
+
+		if (task == null) {
+			// 確認画面を経由していない、または更新済み（画面の再読み込みによる二重送信など）
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
+
+		// 編集されたタスクを登録する（ログインユーザーが所有するタスクのみ更新される）
+		EditTaskLogic edtTskLgcBo = new EditTaskLogic();
+		boolean result = edtTskLgcBo.execute(task, loginUser.getUserId());
+
+		String forwardPath;
+		if (result) {
+			// タスクの更新に成功したとき
+			// 結果画面の表示用にリクエストスコープへ移し、セッションからは削除する（二重送信の防止）
+			request.setAttribute("task", task);
+			session.removeAttribute("task");
+			forwardPath = "WEB-INF/jsp/editTaskOK.jsp";
+		} else {
+			// タスクの更新に失敗したとき
+			forwardPath = "WEB-INF/jsp/editTaskNG.jsp";
+		}
+
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}
