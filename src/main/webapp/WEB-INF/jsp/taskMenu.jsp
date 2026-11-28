@@ -37,6 +37,10 @@
 	
 	<%-- 並び替え・絞り込み（データを変更しないので GET で送る。条件がURLに入るので、ブックマークもできる） --%>
 	<form action="TaskMenuServlet" method="get">
+		<%-- キーワード（タスク名・タスク内容に含むもの。#70）。入力された値は c:out でエスケープして戻す --%>
+		<label>キーワード：
+			<input type="search" name="keyword" value="<c:out value="${query.keyword}" />" maxlength="50" placeholder="タスク名・内容">
+		</label>
 		<label>並び順：
 			<select name="sort">
 				<c:forEach var="option" items="${sortOptions}">
@@ -73,6 +77,9 @@
 	
 	<c:if test="${empty taskList}">
 		<p>条件に合うタスクはありません。</p>
+		<c:if test="${not empty query.keyword}">
+			<p>キーワード「<c:out value="${query.keyword}" />」を含むタスクが見つかりませんでした。</p>
+		</c:if>
 	</c:if>
 	
 	<table border="1">
@@ -101,6 +108,7 @@
 						<input type="hidden" name="sort" value="${query.sort}">
 						<input type="hidden" name="status" value="${query.status}">
 						<input type="hidden" name="priority" value="${query.priority}">
+						<input type="hidden" name="keyword" value="<c:out value="${query.keyword}" />">
 						<input type="hidden" name="page" value="${pagination.page}">
 						<c:choose>
 							<c:when test="${task.completed}">完了<br><button type="submit">未完了に戻す</button></c:when>

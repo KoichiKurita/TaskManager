@@ -38,20 +38,29 @@ class CompleteTaskServletTest {
 	@DisplayName("切り替えた後は、同じ条件・ページの一覧に戻る")
 	void redirectKeepsQuery() {
 		assertEquals("TaskMenuServlet?sort=priority&status=incomplete&priority=all&page=3",
-				CompleteTaskServlet.taskMenuUrl("priority", "incomplete", "all", "3"));
+				CompleteTaskServlet.taskMenuUrl("priority", "incomplete", "all", null, "3"));
 	}
 
 	@Test
 	@DisplayName("条件が無ければ、既定の条件の1ページ目に戻る")
 	void redirectDefaults() {
 		assertEquals("TaskMenuServlet?sort=deadline_asc&status=all&priority=all&page=1",
-				CompleteTaskServlet.taskMenuUrl(null, null, null, null));
+				CompleteTaskServlet.taskMenuUrl(null, null, null, null, null));
 	}
 
 	@Test
 	@DisplayName("おかしな値（ほかのサイトのURL・改行など）は、リダイレクト先のURLに入らない")
 	void redirectIgnoresInvalid() {
 		assertEquals("TaskMenuServlet?sort=deadline_asc&status=all&priority=all&page=1",
-				CompleteTaskServlet.taskMenuUrl("//evil.example.com", "all\r\nSet-Cookie: a=b", "https://evil.example.com", "2\r\nLocation: x"));
+				CompleteTaskServlet.taskMenuUrl("//evil.example.com", "all\r\nSet-Cookie: a=b", "https://evil.example.com", null, "2\r\nLocation: x"));
+	}
+
+	@Test
+	@DisplayName("キーワードはURLエンコードして引き継ぐ（改行などがヘッダーとして読まれない）")
+	void redirectKeepsKeyword() {
+		assertEquals("TaskMenuServlet?sort=deadline_asc&status=all&priority=all&keyword=%E4%BC%9A%E8%AD%B0+%26+a%3Db&page=1",
+				CompleteTaskServlet.taskMenuUrl(null, null, null, "会議 & a=b", "1"));
+		assertEquals("TaskMenuServlet?sort=deadline_asc&status=all&priority=all&keyword=x%0D%0ASet-Cookie%3A+a%3Db&page=1",
+				CompleteTaskServlet.taskMenuUrl(null, null, null, "x\r\nSet-Cookie: a=b", "1"));
 	}
 }

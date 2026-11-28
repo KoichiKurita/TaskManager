@@ -49,8 +49,9 @@ public class TaskMenuServlet extends HttpServlet {
 		HttpSession session = request.getSession();
 		User loginUser = (User)session.getAttribute("user");
 		
-		// 並び替え・絞り込みの条件を受け取る（選択肢に無い値は、既定の値になる。#19）
-		TaskQuery query = TaskQuery.of(request.getParameter("sort"), request.getParameter("status"), request.getParameter("priority"));
+		// 並び替え・絞り込み・キーワードの条件を受け取る（選択肢に無い値は、既定の値になる。#19・#70）
+		TaskQuery query = TaskQuery.of(request.getParameter("sort"), request.getParameter("status"),
+				request.getParameter("priority"), request.getParameter("keyword"));
 		request.setAttribute("query", query);
 		request.setAttribute("sortOptions", TaskQuery.sortOptions());
 		request.setAttribute("statusOptions", TaskQuery.statusOptions());

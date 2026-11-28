@@ -6,7 +6,7 @@
  *   taskId    ：切り替えるタスクのID
  *   completed ：true（完了にする）・false（未完了に戻す）
  * 切り替えたら、タスク一覧にリダイレクトする（再読み込みで、同じPOSTが送り直されないように）
- *   sort・status・priority・page：切り替える前の一覧の条件とページ（#20）。リダイレクト先で、同じ一覧に戻す
+ *   sort・status・priority・keyword・page：切り替える前の一覧の条件とページ（#20・#70）。リダイレクト先で、同じ一覧に戻す
  *
  * 安全のために
  *   ・データを変更する操作なので、POSTでだけ受け付ける（CSRFトークンは CsrfTokenFilter が確認する）
@@ -76,17 +76,18 @@ public class CompleteTaskServlet extends HttpServlet {
 
 		// タスク一覧へリダイレクトする（PRG：Post / Redirect / Get）。切り替える前と同じ条件・ページに戻す
 		response.sendRedirect(taskMenuUrl(request.getParameter("sort"), request.getParameter("status"),
-				request.getParameter("priority"), request.getParameter("page")));
+				request.getParameter("priority"), request.getParameter("keyword"), request.getParameter("page")));
 	}
 
 	/**
 	 * taskMenuUrlメソッド
 	 * リダイレクト先のURLを作る（#20）
-	 * 条件は TaskQuery の選択肢にある値だけ、ページは数字だけにするので、受け取った文字列はURLに入らない
+	 * 条件は TaskQuery の選択肢にある値だけ、ページは数字だけにする。キーワードはURLエンコードする（#70）。
+	 * そのため、受け取った文字列が、そのままの形でURLに入ることは無い
 	 * @return 例："TaskMenuServlet?sort=priority&status=all&priority=all&page=2"
 	 */
-	static String taskMenuUrl(String sort, String status, String priority, String page) {
-		return "TaskMenuServlet?" + TaskQuery.of(sort, status, priority).getQueryString()
+	static String taskMenuUrl(String sort, String status, String priority, String keyword, String page) {
+		return "TaskMenuServlet?" + TaskQuery.of(sort, status, priority, keyword).getQueryString()
 				+ "&page=" + Pagination.parsePage(page);
 	}
 
