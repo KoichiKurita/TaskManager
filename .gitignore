@@ -1,4 +1,19 @@
+# ビルド成果物
+/target/
 /build/
-TaskManager.war
+*.war
+
 # 本物の認証情報を入れた設定ファイルはコミットしない
 taskmanager.properties
+
+# Eclipseの設定ファイル（Mavenのpom.xmlから再生成できるため管理しない）
+.classpath
+.project
+.settings/
+
+# エディタ・OSが作るファイル
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

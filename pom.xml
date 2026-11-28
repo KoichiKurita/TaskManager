@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  pom.xml
+  Mavenのビルド設定ファイル
+  ・依存ライブラリ（jar）はここに書き、WEB-INF/lib には置かない
+  ・「mvn package」で target/TaskManager.war が作られる
+  ・GitHub Actions では「-Dgit.sha=コミットID」を付けてビルドし、
+    どのコミットから作ったWARかを /health で確認できるようにする
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>io.github.koichikurita</groupId>
+	<artifactId>TaskManager</artifactId>
+	<version>1.1.0-SNAPSHOT</version>
+	<packaging>war</packaging>
+
+	<name>TaskManager</name>
+	<description>Java Servlet/JSPで作成したタスク管理Webアプリ</description>
+
+	<properties>
+		<!-- 本番サーバーと同じJava 17でコンパイルする -->
+		<maven.compiler.release>17</maven.compiler.release>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+		<!-- ビルド元のコミットID（GitHub Actionsで上書きする。手元でのビルドは local） -->
+		<git.sha>local</git.sha>
+	</properties>
+
+	<dependencies>
+		<!-- Servlet API（Tomcat 9が持っているので WAR には含めない = provided） -->
+		<dependency>
+			<groupId>javax.servlet</groupId>
+			<artifactId>javax.servlet-api</artifactId>
+			<version>4.0.1</version>
+			<scope>provided</scope>
+		</dependency>
+
+		<!-- JSTL（Tomcatは持っていないので WAR に含める） -->
+		<dependency>
+			<groupId>javax.servlet</groupId>
+			<artifactId>jstl</artifactId>
+			<version>1.2</version>
+		</dependency>
+
+		<!-- MySQL JDBCドライバ（これまで WEB-INF/lib にあったものと同じバージョン） -->
+		<dependency>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
+			<version>8.0.33</version>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<!-- WARファイル名 = コンテキストパス（/TaskManager） -->
+		<finalName>TaskManager</finalName>
+
+		<!-- src/main/resources の ${...} をビルド時の値に置き換える（build-info.properties 用） -->
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+			</resource>
+		</resources>
+
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.13.0</version>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+				<version>3.3.1</version>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-war-plugin</artifactId>
+				<version>3.4.0</version>
+			</plugin>
+		</plugins>
+	</build>
+</project>

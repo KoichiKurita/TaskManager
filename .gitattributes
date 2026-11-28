@@ -1,0 +1,13 @@
+# 改行コードの統一
+# Windowsで編集しても、リポジトリ内はLFで保存する
+* text=auto eol=lf
+
+# シェルスクリプトは必ずLF（CRLFだとLinuxで「bad interpreter」エラーになる）
+*.sh text eol=lf
+
+# バイナリファイル（改行コードを変換しない）
+*.jar binary
+*.war binary
+*.png binary
+*.jpg binary
+*.ico binary
