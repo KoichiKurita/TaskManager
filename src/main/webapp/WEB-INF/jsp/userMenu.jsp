@@ -25,6 +25,11 @@
 	
 	<br><br>
 	
+	<h2>ユーザIDの変更</h2>
+	<button onclick="location.href='EditUserIdServlet?action=input'">ユーザID変更</button>
+	
+	<br><br>
+	
 	<h2>ユーザーの削除</h2>
 	<button onclick="location.href='DeleteUserServlet?action=confirm'">アカウントを削除</button>
 	
