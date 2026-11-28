@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  logback.xml
+  ログの出力先と形式の設定（SLF4J＋Logback）
+
+  出力先：標準出力（コンソール）
+    ・本番（さくらのVPS）：Tomcatの catalina.out に出力される
+    ・ローカル（Docker）：docker compose logs app で見られる
+    ファイルへの出力やローテーション（古いログの削除）は、アプリでは行わず、
+    Tomcat・systemd（journald）・logrotate に任せる
+
+  形式：日時 レベル [スレッド名] クラス名 - メッセージ
+    例）2026-11-28 22:30:01.123 WARN  [http-nio-8080-exec-3] servlet.LoginServlet - ログインに失敗しました：user=... ip=...
+
+  レベル（重要度）：ERROR > WARN > INFO > DEBUG
+    ・ERROR：処理が失敗した（DBの例外など）。調べる必要がある
+    ・WARN ：失敗ではないが注意が必要（ログインの失敗、CSRFトークンの不一致など）
+    ・INFO ：通常の動作の記録
+    ・DEBUG：開発中の調査用。本番では出力しない
+
+  注意：このファイルは pom.xml の設定で、ビルドのときに「ドル記号と波かっこ」の書き方が
+        Mavenの値に置き換えられる。Logbackの変数の書き方（同じ記号）は、ここでは使わないこと
+-->
+<configuration>
+
+	<appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+		<encoder>
+			<charset>UTF-8</charset>
+			<pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n</pattern>
+		</encoder>
+	</appender>
+
+	<!-- このアプリのログ（パッケージごと）：INFO以上を出力する -->
+	<logger name="dao" level="INFO" />
+	<logger name="filter" level="INFO" />
+	<logger name="model" level="INFO" />
+	<logger name="servlet" level="INFO" />
+
+	<!-- ライブラリのログ：WARN以上だけを出力する -->
+	<root level="WARN">
+		<appender-ref ref="CONSOLE" />
+	</root>
+
+</configuration>

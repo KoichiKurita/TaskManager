@@ -28,6 +28,9 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import model.EditTaskLogic;
 import model.EscapeCharacterLogic;
 import model.GetTaskLogic;
@@ -38,6 +41,9 @@ import model.User;
 @WebServlet("/EditTaskServlet")
 public class EditTaskServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(EditTaskServlet.class);
 
 	/**
 	 * doGetメソッド
@@ -152,8 +158,8 @@ public class EditTaskServlet extends HttpServlet {
 			SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd");
 			dateDeadline = f.parse(strDeadline);
 		} catch (Exception e) {
-			System.out.println("文字列からDate型への変換で例外が発生");
-			e.printStackTrace();
+			// 期限が未入力のときも、ここに来る（期限なしのタスクとして扱う）
+			log.debug("期限を日付に変換できませんでした（未入力または形式の誤り）");
 		}
 
 		// タスクを生成（ユーザIDはリクエストではなく、セッションのログインユーザーから設定する）

@@ -12,10 +12,16 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import model.PasswordHasher;
 import model.User;
 
 public class UsersDAO {
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(UsersDAO.class);
 	
 	/**
 	 * checkUserメソッド
@@ -51,9 +57,7 @@ public class UsersDAO {
 			} 
 			
 		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("checkUser：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -92,9 +96,7 @@ public class UsersDAO {
 			}
 			
 		} catch (SQLException e) { // データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("findPassWordHash：DBの処理中に例外が発生しました", e);
 		}
 		
 		return null;
@@ -132,16 +134,13 @@ public class UsersDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 追加したデータが1件でない場合、登録処理終了
-				System.out.println("データベースへの登録件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("createUser：データベースへの登録件数が1件ではありませんでした（{}件）", result);
 				
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("createUser：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -181,15 +180,12 @@ public class UsersDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 追加したデータが1件でない場合、登録処理終了
-				System.out.println("データベースへの変更件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("editUser：データベースへの変更件数が1件ではありませんでした（{}件）", result);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("editUser：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -227,15 +223,12 @@ public class UsersDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 変更したデータが1件でない場合、登録処理終了
-				System.out.println("データベースへの変更件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("editPassWord：データベースへの変更件数が1件ではありませんでした（{}件）", result);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("editPassWord：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		
@@ -272,15 +265,12 @@ public class UsersDAO {
 			int result = pStmt.executeUpdate();
 			
 			if(result != 1) {	// 削除したデータが1件でない場合、登録処理終了
-				System.out.println("データベースへの削除件数が1件ではありませんでした");
-				System.out.println("処理を終了します");
+				log.warn("deleteUser：データベースへの削除件数が1件ではありませんでした（{}件）", result);
 				return false;
 			}
 			
 		} catch (SQLException e) {	// データベース処理中に例外が発生した場合、処理終了
-			System.out.println("SQLExceptionが発生しました");
-			System.out.println("処理を終了します");
-			e.printStackTrace();
+			log.error("deleteUser：DBの処理中に例外が発生しました", e);
 			return false;
 		}
 		

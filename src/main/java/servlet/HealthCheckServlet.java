@@ -25,11 +25,17 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import dao.HealthCheckDAO;
 
 @WebServlet("/health")
 public class HealthCheckServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(HealthCheckServlet.class);
 
 	// ビルド情報（起動時に1回だけ読み込む）
 	private String buildVersion = "unknown";
@@ -50,7 +56,7 @@ public class HealthCheckServlet extends HttpServlet {
 			}
 		} catch (IOException e) {
 			// ビルド情報が読めなくてもヘルスチェック自体は動かす
-			e.printStackTrace();
+			log.warn("ビルド情報（build-info.properties）を読み込めませんでした", e);
 		}
 	}
 

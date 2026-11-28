@@ -18,7 +18,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class VisitorsDAO {
+
+	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
+	private static final Logger log = LoggerFactory.getLogger(VisitorsDAO.class);
 
 	/**
 	 * findVisitorNoメソッド
@@ -45,8 +51,7 @@ public class VisitorsDAO {
 			}
 
 		} catch (SQLException e) {
-			System.out.println("SQLExceptionが発生しました（VisitorsDAO#findVisitorNo）");
-			e.printStackTrace();
+			log.error("findVisitorNo：DBの処理中に例外が発生しました", e);
 		}
 
 		return null;
@@ -78,8 +83,7 @@ public class VisitorsDAO {
 			}
 
 		} catch (SQLException e) {
-			System.out.println("SQLExceptionが発生しました（VisitorsDAO#registerVisitor）");
-			e.printStackTrace();
+			log.error("registerVisitor：DBの処理中に例外が発生しました", e);
 		}
 
 		return null;
