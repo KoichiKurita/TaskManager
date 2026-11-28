@@ -15,20 +15,23 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class InputIdCheckLogicTest {
 
+	private static final String ONLY_ALLOWED = "※ユーザIDは半角英数字と「-」「_」だけで入力してください（空白・ほかの記号・全角文字は使えません）";
+
 	private final InputIdCheckLogic logic = new InputIdCheckLogic();
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { "aliceuser", "user0001", "a1234567890123456789012345678901234567890123456789" })
-	@DisplayName("8〜50文字の半角英数は、エラーにならない")
+	@ValueSource(strings = { "aliceuser", "user0001", "alice-user_01", "a1234567890123456789012345678901234567890123456789" })
+	@DisplayName("8〜50文字の半角英数字と - _ は、エラーにならない")
 	void valid(String userId) {
 		assertEquals(List.of(), logic.execute(userId));
 	}
 
 	@Test
-	@DisplayName("7文字以下・空文字は「8文字以上」のエラーになる")
+	@DisplayName("7文字以下・空文字・null は「8文字以上」のエラーになる")
 	void tooShort() {
 		assertTrue(logic.execute("user001").contains("※ユーザIDは8文字以上で入力してください"), "7文字");
-		assertTrue(logic.execute("").contains("※ユーザIDは8文字以上で入力してください"), "空文字");
+		assertEquals(List.of("※ユーザIDは8文字以上で入力してください"), logic.execute(""), "空文字");
+		assertEquals(List.of("※ユーザIDは8文字以上で入力してください"), logic.execute(null), "null");
 	}
 
 	@Test
@@ -39,15 +42,22 @@ class InputIdCheckLogicTest {
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "aliceユーザー", "aliceゆーざー", "aliceﾕｰｻﾞｰ01" })
-	@DisplayName("カタカナ・ひらがな・半角カナを含むと「半角英数」のエラーになる")
+	@DisplayName("カタカナ・ひらがな・半角カナを含むと、エラーになる")
 	void kana(String userId) {
-		assertTrue(logic.execute(userId).contains("※ユーザIDは半角英数で入力してください"));
+		assertTrue(logic.execute(userId).contains(ONLY_ALLOWED));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "漢字のユーザー名です", "東京都千代田区丸内", "alice@example", "alice!user", "alice.user01", "ａｌｉｃｅｕｓｅｒ" })
+	@DisplayName("漢字・記号（- _ 以外）・全角英数字を含むと、エラーになる（以前は通っていた。#46）")
+	void otherCharacters(String userId) {
+		assertTrue(logic.execute(userId).contains(ONLY_ALLOWED));
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "alice user", "alice\tuser", "alice　user", "aliceuser\n" })
-	@DisplayName("空白（半角スペース・タブ・全角スペース・改行）を含むと「空白」のエラーになる")
+	@DisplayName("空白（半角スペース・タブ・全角スペース・改行）を含むと、エラーになる")
 	void whitespace(String userId) {
-		assertTrue(logic.execute(userId).contains("※ユーザIDに空白を含めないでください。"));
+		assertTrue(logic.execute(userId).contains(ONLY_ALLOWED));
 	}
 }
