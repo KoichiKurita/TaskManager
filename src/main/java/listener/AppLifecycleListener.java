@@ -2,6 +2,12 @@
  * AppLifecycleListener.java
  * アプリの起動・停止のときに呼び出されるクラス
  *
+ * 起動のとき、CSSのURLに付けるバージョン（assetVersion）を決めて、アプリ全体（applicationScope）に保存する（#83）
+ *   ・JSPでは style.css?v=${applicationScope.assetVersion} として読み込む（commonHead.jspf）
+ *   ・ブラウザは、一度読み込んだ style.css をしばらく使い回す（キャッシュ）。URLが同じだと、
+ *     デプロイでCSSが変わっても、古いCSSのまま表示されることがある。
+ *     バージョンをURLに付けておくと、デプロイのたびにURLが変わるので、新しいCSSを読み込む
+ *
  * 停止のとき（Tomcatの停止・アプリの再デプロイ）に、次の後片付けをする
  *   1. コネクションプールを閉じ、DBへの接続をすべて切断する
  *   2. MySQLのJDBCドライバが動かしているスレッド（使われなくなった接続の掃除役）を止める
@@ -12,10 +18,13 @@
  */
 package listener;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Collections;
+import java.util.Properties;
 
 import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;
@@ -43,7 +52,41 @@ public class AppLifecycleListener implements ServletContextListener {
 	 */
 	@Override
 	public void contextInitialized(ServletContextEvent sce) {
-		log.info("アプリを起動しました");
+		String version = assetVersion(readBuildCommit(), System.currentTimeMillis());
+		sce.getServletContext().setAttribute(ASSET_VERSION, version);
+		log.info("アプリを起動しました（CSSのバージョン：{}）", version);
+	}
+
+	/** CSSのURLに付けるバージョンを保存する名前（JSPでは ${applicationScope.assetVersion}） */
+	static final String ASSET_VERSION = "assetVersion";
+
+	/**
+	 * assetVersionメソッド
+	 * CSSのURLに付けるバージョンを決める
+	 * @param commit ビルドしたコミットID（GitHub Actions のビルドでは40桁。ローカルのビルドでは "local"）
+	 * @param now 今の時刻（ミリ秒）
+	 * @return コミットIDの先頭7桁。コミットIDが無いとき（ローカル）は、起動した時刻（起動し直すたびに変わる）
+	 */
+	static String assetVersion(String commit, long now) {
+		if (commit != null && commit.matches("[0-9a-f]{40}")) {
+			return commit.substring(0, 7);
+		}
+		return Long.toString(now);
+	}
+
+	/** build-info.properties から、ビルドしたコミットIDを読む（読めなければnull） */
+	private String readBuildCommit() {
+		try (InputStream in = getClass().getClassLoader().getResourceAsStream("build-info.properties")) {
+			if (in == null) {
+				return null;
+			}
+			Properties props = new Properties();
+			props.load(in);
+			return props.getProperty("build.commit");
+		} catch (IOException e) {
+			log.warn("ビルド情報（build-info.properties）を読み込めませんでした", e);
+			return null;
+		}
 	}
 
 	/**

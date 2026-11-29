@@ -5,7 +5,7 @@
 #
 # 主な画面を開いて、次のことを確かめる
 #   1. viewport の指定がある（スマホで、画面の幅に合わせて表示される）
-#   2. style.css を読み込んでいる
+#   2. style.css を、バージョン付きのURL（style.css?v=…）で読み込んでいる（#83）
 #   3. HTMLに style 属性・align 属性・border 属性が残っていない（見た目は style.css にまとめる）
 #   4. style.css 自体が配信されていて、狭い画面向けの指定（@media）がある
 #
@@ -43,7 +43,7 @@ inspect() {
 	html="$(curl -s -b "$JAR" -A 'mobile-check' "$BASE/$1")"
 	local vp css inline
 	vp="$(grep -qF 'name="viewport" content="width=device-width, initial-scale=1"' <<<"$html" && echo あり || echo なし)"
-	css="$(grep -qF '/css/style.css"' <<<"$html" && echo あり || echo なし)"
+	css="$(grep -qE '/css/style\.css\?v=[0-9a-z]+"' <<<"$html" && echo あり || echo なし)"
 	inline="$(grep -oiE '[[:space:]](style|align|border)=' <<<"$html" | wc -l | tr -d ' ')"
 	echo "viewport:$vp css:$css 属性:${inline}"
 }
