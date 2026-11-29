@@ -12,6 +12,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,26 +27,6 @@ public class TasksDAO {
 
 	// ログを出力する（出力先や形式は src/main/resources/logback.xml で設定する）
 	private static final Logger log = LoggerFactory.getLogger(TasksDAO.class);
-	
-	/**
-	 * getAllTasksメソッド
-	 * ユーザ情報を使用しタスク一覧をデータベースから取得する
-	 * @param ユーザ情報
-	 * @return データベースから取得したタスク一覧
-	 */
-	public List<Task> getAllTasks(String userId) {
-		return getAllTasks(userId, TaskQuery.DEFAULT);
-	}
-	
-	/**
-	 * getAllTasksメソッド（並び替え・絞り込みの条件つき。#19）
-	 * @param userId ユーザID
-	 * @param query 並び替え・絞り込みの条件
-	 * @return 条件に合うタスク一覧（すべて）
-	 */
-	public List<Task> getAllTasks(String userId, TaskQuery query) {
-		return findTasks(userId, query, null);
-	}
 	
 	/**
 	 * getTasksメソッド（1ページ分だけ取得する。#20）
@@ -117,14 +98,7 @@ public class TasksDAO {
 			try (ResultSet rs = pStmt.executeQuery()) {
 				while (rs.next()) {
 					// ユーザ情報の検索結果がある場合、Taskインスタンスを生成し、ArrayListに格納する
-					Task task = new Task(rs.getInt("task_id"), 
-							rs.getString("user_id"), 
-							rs.getString("title"), 
-							rs.getString("contents"), 
-							new java.util.Date(rs.getDate("deadline").getTime()), 
-							rs.getString("priority"),
-							rs.getBoolean("completed"));
-					taskList.add(task);
+					taskList.add(toTask(rs));
 				}
 			}
 			
@@ -133,6 +107,50 @@ public class TasksDAO {
 		}
 		
 		return taskList;
+	}
+	
+	/**
+	 * getDueTasksメソッド（#71）
+	 * 期限が until 以前（期限切れを含む）の、未完了のタスクを取得する（メインメニューの「期限が近いタスク」に使う）
+	 * @param userId ユーザID
+	 * @param until この日までに期限が来るタスクを取得する
+	 * @return 期限が近い順のタスク一覧
+	 */
+	public List<Task> getDueTasks(String userId, LocalDate until) {
+		
+		List<Task> taskList = new ArrayList<>();
+		String sql = "SELECT * FROM tasks WHERE user_id = ? AND completed = 0 AND deadline <= ? ORDER BY deadline ASC, task_id ASC";
+		
+		try (Connection conn = ConnectionPool.getConnection();
+				PreparedStatement pStmt = conn.prepareStatement(sql)) {
+			
+			pStmt.setString(1, userId);
+			pStmt.setDate(2, java.sql.Date.valueOf(until));
+			try (ResultSet rs = pStmt.executeQuery()) {
+				while (rs.next()) {
+					taskList.add(toTask(rs));
+				}
+			}
+			
+		} catch (SQLException e) { // データベース処理中に例外が発生した場合：呼び出し元に知らせる（エラーページで表示・記録する）
+			throw new DataAccessException("getDueTasks：DBの処理中に例外が発生しました", e);
+		}
+		
+		return taskList;
+	}
+	
+	/**
+	 * toTaskメソッド
+	 * 検索結果の1行から、Taskを作る（一覧の取得と、期限が近いタスクの取得で共通）
+	 */
+	private static Task toTask(ResultSet rs) throws SQLException {
+		return new Task(rs.getInt("task_id"), 
+				rs.getString("user_id"), 
+				rs.getString("title"), 
+				rs.getString("contents"), 
+				new java.util.Date(rs.getDate("deadline").getTime()), 
+				rs.getString("priority"),
+				rs.getBoolean("completed"));
 	}
 	
 	/**

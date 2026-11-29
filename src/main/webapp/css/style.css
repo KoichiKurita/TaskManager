@@ -65,3 +65,14 @@
 .pagination strong {
   margin: 0 4px;
 }
+
+/* メインメニューの期限が近いタスク（mainMenu.jsp。#71） */
+.due-overdue {
+  color: red;
+  font-weight: bold;
+}
+
+.due-soon {
+  color: darkorange;
+  font-weight: bold;
+}

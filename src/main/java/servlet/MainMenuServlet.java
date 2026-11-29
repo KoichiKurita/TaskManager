@@ -5,7 +5,6 @@
 package servlet;
 
 import java.io.IOException;
-import java.util.List;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
@@ -15,8 +14,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
-import model.GetAllTasksLogic;
-import model.Task;
+import model.DueTaskSummary;
+import model.GetDueTasksLogic;
 import model.User;
 
 /**
@@ -48,10 +47,10 @@ public class MainMenuServlet extends HttpServlet {
 		HttpSession session = request.getSession();
 		User loginUser = (User)session.getAttribute("user");
 		
-		// ログインしている場合、タスク一覧を取得し、セッションスコープに保存する
-		GetAllTasksLogic bo = new GetAllTasksLogic();
-		List<Task> taskList = bo.execute(loginUser.getUserId());
-		session.setAttribute("taskList", taskList);
+		// 期限切れ・期限が近い未完了のタスクを取得し、リクエストスコープに保存する（#71）
+		// （以前はタスク一覧をすべて取得してセッションに保存していたが、メインメニューでは使っていなかった）
+		DueTaskSummary dueSummary = new GetDueTasksLogic().execute(loginUser.getUserId());
+		request.setAttribute("dueSummary", dueSummary);
 		
 		// mainMenu.jspへフォワードする
 		RequestDispatcher dispatcher = request.getRequestDispatcher("WEB-INF/jsp/mainMenu.jsp");
