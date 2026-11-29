@@ -10,6 +10,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>タスク削除 - タスク管理アプリ</title>
 </head>
 <body>

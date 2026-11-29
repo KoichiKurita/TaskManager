@@ -10,6 +10,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>ユーザ登録 - タスク管理アプリ</title>
 </head>
 <body>
@@ -21,7 +22,7 @@
 	
 	<button onclick="location.href='RegisterUserServlet?action=input'">入力画面に戻る</button>
 	<%-- データを変更する操作はPOSTで送り、CSRF対策のトークンを付ける --%>
-	<form action="RegisterUserServlet" method="post" style="display: inline;">
+	<form action="RegisterUserServlet" method="post" class="inline-form">
 		<input type="hidden" name="action" value="register">
 		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		<button type="submit">登録</button>

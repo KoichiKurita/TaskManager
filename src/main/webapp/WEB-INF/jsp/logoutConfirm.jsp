@@ -9,6 +9,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>ログアウト - タスク管理アプリ</title>
 </head>
 <body>
@@ -17,7 +18,7 @@
 	<p>ログアウトしますか？</p>
 	
 	<%-- データを変更する操作はPOSTで送り、CSRF対策のトークンを付ける --%>
-	<form action="LogoutServlet" method="post" style="display: inline;">
+	<form action="LogoutServlet" method="post" class="inline-form">
 		<input type="hidden" name="action" value="logout">
 		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		<button type="submit">はい</button>
