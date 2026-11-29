@@ -1,0 +1,12 @@
+<%@ page pageEncoding="UTF-8" %>
+<%--
+	commonHead.jspf
+	すべての画面の head に入れる共通の部分（#72）
+	各画面の meta charset の次の行で、include ディレクティブで読み込む（静的インクルード：JSPを変換するときに、この中身がそのまま入る）
+
+	・viewport  ：スマホで、画面の幅に合わせて表示する
+	               （指定が無いと、スマホはパソコンの幅（980px）で描いてから縮小するので、文字がとても小さくなる）
+	・style.css ：見た目は、すべてCSSにまとめる（JSPには style・align・border を書かない。NoInlineStyleTest で確かめる）
+--%>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">

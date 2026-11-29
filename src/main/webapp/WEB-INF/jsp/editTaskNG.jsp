@@ -10,13 +10,14 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>タスク編集 - タスク管理アプリ</title>
 </head>
 <body>
 
 	<h1>タスク編集失敗</h1>
 	
-	<p style="color: red;">タスクの登録ができませんでした・・・</p>
+	<p class="error-message">タスクの登録ができませんでした・・・</p>
 	
 	<jsp:include page="displayTaskInfo.jsp"></jsp:include>
 	

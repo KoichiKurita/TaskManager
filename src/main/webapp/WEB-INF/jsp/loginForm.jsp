@@ -11,6 +11,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>ログイン - タスク管理アプリ</title>
 </head>
 <body>
@@ -25,7 +26,7 @@
 		<%-- 入力されたユーザ情報が誤りがある場合、エラーメッセージを表示する --%>
 		<c:if test="${errorMessageMap != null}" >
 			<c:forEach var="errorMessage" items="${errorMessageMap.get('loginError')}" >
-				<span style="color: red;"><c:out value="${ errorMessage }" /></span><br>
+				<span class="error-message"><c:out value="${ errorMessage }" /></span><br>
 			</c:forEach>
 		</c:if>
 		

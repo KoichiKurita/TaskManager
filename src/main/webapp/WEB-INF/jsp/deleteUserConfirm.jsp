@@ -11,6 +11,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>ユーザー削除 - タスク管理アプリ</title>
 </head>
 <body>
@@ -18,7 +19,7 @@
 	<h1>ユーザー削除確認画面</h1>
 
 	<p><c:out value="${sessionScope.user.userId}" />さんのアカウントを削除します。</p>
-	<p style="color: red;">登録したタスクも、すべて削除されます。削除したアカウントとタスクは、元に戻せません。</p>
+	<p class="error-message">登録したタスクも、すべて削除されます。削除したアカウントとタスクは、元に戻せません。</p>
 
 	<p>本人確認のため、今のパスワードを入力してください。</p>
 
@@ -28,14 +29,14 @@
 		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 
 		<label for="pass-word">
-			今のパスワード<span style="color:red;">（必須）</span>：
+			今のパスワード<span class="error-message">（必須）</span>：
 			<input type="password" name="pass-word" id="pass-word" autocomplete="current-password" required>
 		</label>
 		<br>
 
 		<%-- パスワードが違う場合などのエラーメッセージ --%>
 		<c:if test="${errorMessage != null}">
-			<span style="color: red;"><c:out value="${errorMessage}" /></span><br>
+			<span class="error-message"><c:out value="${errorMessage}" /></span><br>
 		</c:if>
 
 		<br>

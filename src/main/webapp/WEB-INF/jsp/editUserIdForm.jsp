@@ -11,6 +11,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>ユーザID変更 - タスク管理アプリ</title>
 </head>
 <body>
@@ -25,22 +26,22 @@
 		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 
 		<label for="new-user-ID">
-			新しいユーザID<span style="color:red;">（必須）</span>：
+			新しいユーザID<span class="error-message">（必須）</span>：
 			<input type="text" name="new-user-ID" id="new-user-ID" value="<c:out value='${newUserId}' />" autocomplete="username" required>
 		</label>
 		<br>
-		<span style="color: red;">※半角英数字と「-」「_」で8文字以上50文字以下</span><br>
+		<span class="error-message">※半角英数字と「-」「_」で8文字以上50文字以下</span><br>
 		<br>
 
 		<label for="pass-word">
-			今のパスワード<span style="color:red;">（必須）</span>：
+			今のパスワード<span class="error-message">（必須）</span>：
 			<input type="password" name="pass-word" id="pass-word" autocomplete="current-password" required>
 		</label>
 		<br>
 
 		<%-- 入力チェック・本人確認・重複の確認のエラーメッセージ --%>
 		<c:forEach var="errorMessage" items="${errorMessages}">
-			<span style="color: red;"><c:out value="${errorMessage}" /></span><br>
+			<span class="error-message"><c:out value="${errorMessage}" /></span><br>
 		</c:forEach>
 
 		<br>

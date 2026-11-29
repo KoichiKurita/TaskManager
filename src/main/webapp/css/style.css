@@ -3,7 +3,121 @@
 /*
 	style.css
 	cssスタイルシート
+	すべての画面で読み込む（WEB-INF/jsp/commonHead.jspf）。JSPに style・align・border は書かず、ここにまとめる（#72）
  */
+
+/* ---------- 画面全体 ---------- */
+
+/* 幅や余白に、枠線（border）と内側の余白（padding）を含める（width: 100% の入力欄が、はみ出さないように） */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 960px;          /* 広い画面でも、1行が長くなりすぎないようにする */
+  margin: 0 auto;
+  padding: 0 16px 24px;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;   /* 長い英数字（URLなど）でも、画面の端で折り返す */
+}
+
+/* 入力欄は、画面の幅を超えないようにする。文字の大きさを16px以上にすると、iPhoneで入力するときに画面が勝手に拡大されない */
+input[type="text"],
+input[type="password"],
+input[type="search"],
+input[type="date"],
+select,
+textarea {
+  max-width: 100%;
+  font-size: 16px;
+}
+
+textarea {
+  width: 100%;
+  max-width: 40em;
+}
+
+/* タスク内容の入力欄は、大きさを変えられないようにする（taskForm.jsp） */
+.no-resize {
+  resize: none;
+}
+
+/* 入力エラー・注意のメッセージ */
+.error-message {
+  color: red;
+}
+
+/* 1行の中に並べるフォーム（タスク一覧の「完了にする」など） */
+.inline-form {
+  display: inline;
+}
+
+/* ---------- タスクの表（taskMenu.jsp・displayTaskInfo.jsp） ---------- */
+
+/* 表が画面より広いときは、表だけを横にスクロールする（画面全体が横に動かないように） */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.task-table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.task-table th,
+.task-table td {
+  border: 1px solid #999;
+  padding: 6px 8px;
+}
+
+.task-table th {
+  background-color: #f0f0f0;
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+/* 表の中では、日付・残り日数・ボタンの文字を折り返さない（表は横にスクロールできるので、縦に細長くしない） */
+.task-table td {
+  overflow-wrap: normal;
+}
+
+.task-table .center,
+.task-table button {
+  white-space: nowrap;
+}
+
+/* タスク名・タスク内容は折り返すが、細くなりすぎないようにする */
+.task-table td:not(.center) {
+  min-width: 7em;
+}
+
+/* 残り日数・優先度の色（以前は style 属性に書いていたもの） */
+.cell-red,
+.cell-orange,
+.cell-blue {
+  color: white;
+}
+
+.cell-red {
+  background-color: red;
+}
+
+.cell-orange {
+  background-color: orange;
+}
+
+.cell-blue {
+  background-color: blue;
+}
+
+/* ---------- ボタン ---------- */
 
 /*
 	ボタンデザインの参考サイト：
@@ -28,30 +142,30 @@
 	background: #fff;
 }
 
-#add-btn {
+.btn-add {
   border: 2px solid #4433ff;
   background: #4433ff;
 }
 
-#add-btn:hover {
+.btn-add:hover {
   color: #4433ff
 }
 
-#edit-btn {
+.btn-edit {
   border: 2px solid #57cc99;
   background: #57cc99;
 }
 
-#edit-btn:hover {
+.btn-edit:hover {
   color: #57cc99
 }
 
-#delete-btn {
+.btn-delete {
   border: 2px solid #d90429;
   background: #d90429;
 }
 
-#delete-btn:hover {
+.btn-delete:hover {
   color: #d90429
 }
 
@@ -75,4 +189,46 @@
 .due-soon {
   color: darkorange;
   font-weight: bold;
+}
+
+/* ---------- 狭い画面（スマホ）：幅 600px 以下 ---------- */
+@media (max-width: 600px) {
+  body {
+    padding: 0 10px 20px;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  /* 並び替え・絞り込みの項目を、1行に1つずつ並べる（taskMenu.jsp） */
+  form[action="TaskMenuServlet"] label {
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  /* 指で押しやすい大きさにする（44px は、押しやすさの目安としてよく使われる大きさ） */
+  button,
+  input[type="submit"] {
+    min-height: 44px;
+  }
+
+  .task-table th,
+  .task-table td {
+    padding: 4px 6px;
+    font-size: 14px;
+  }
+
+  .pagination a,
+  .pagination strong {
+    display: inline-block;
+    min-width: 44px;
+    min-height: 44px;
+    line-height: 44px;
+    text-align: center;
+  }
 }

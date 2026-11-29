@@ -10,13 +10,14 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>タスク削除 - タスク管理アプリ</title>
 </head>
 <body>
 
 	<h1>タスク削除失敗</h1>
 	
-	<p style="color: red;">タスクの削除ができませんでした・・・</p>
+	<p class="error-message">タスクの削除ができませんでした・・・</p>
 	
 	<jsp:include page="displayTaskInfo.jsp"></jsp:include>
 	

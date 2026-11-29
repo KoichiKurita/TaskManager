@@ -38,14 +38,14 @@
 <%-- エラーメッセージがある場合は表示する --%>
 <c:forEach var="errorMessage" items="${errorMessages}" >
 	<c:if test="${ errorMessage.equals('※タスク名は50文字以下で入力してください') }" >
-		<span style="color: red;"><c:out value="${ errorMessage }" /></span>
+		<span class="error-message"><c:out value="${ errorMessage }" /></span>
 	</c:if>
 </c:forEach>
 
 <br>
 
 <label for="contents">タスク内容：<br>		
-	<textarea name="contents" id="contents" cols="40" rows="10" style="resize: none;"><c:out value="${task.contents}" /></textarea><br>
+	<textarea name="contents" id="contents" cols="40" rows="10" class="no-resize"><c:out value="${task.contents}" /></textarea><br>
 </label>
 
 <br>

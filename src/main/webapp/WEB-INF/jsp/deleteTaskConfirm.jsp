@@ -10,6 +10,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>タスク削除 - タスク管理アプリ</title>
 </head>
 <body>
@@ -22,7 +23,7 @@
 	<br>
 	
 	<%-- データを変更する操作はPOSTで送り、CSRF対策のトークンを付ける --%>
-	<form action="DeleteTaskServlet" method="post" style="display: inline;">
+	<form action="DeleteTaskServlet" method="post" class="inline-form">
 		<input type="hidden" name="action" value="delete">
 		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		<button type="submit">削除</button>

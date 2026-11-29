@@ -55,6 +55,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>パスワード変更 - タスク管理アプリ</title>
 </head>
 <body>
@@ -66,7 +67,7 @@
 		<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 		
 		<label for="current-pass-word">
-			現在のパスワード<span style="color:red;">（必須）</span>：<br>
+			現在のパスワード<span class="error-message">（必須）</span>：<br>
 			<input type="password" name="current-pass-word" id="current-pass-word" value="<%= currentPassWord %>" required><br>
 		</label>
 	
@@ -74,14 +75,14 @@
 		<c:if test="${errorMessageMap != null}" >
 			<%-- エラーメッセージがある場合は表示する --%>
 			<c:forEach var="errorMessage" items="${errorMessageMap.get('currentPassWord')}" >
-				<span style="color: red;"><c:out value="${ errorMessage }" /></span><br>
+				<span class="error-message"><c:out value="${ errorMessage }" /></span><br>
 			</c:forEach>
 		</c:if>
 
 		<br>
 		
 		<label for="new-pass-word">
-			新しいパスワード<span style="color:red;">（必須）</span>：<br>
+			新しいパスワード<span class="error-message">（必須）</span>：<br>
 			<input type="password" name="new-pass-word" id="new-pass-word" value="<%= newPassWord %>" required><br>
 		</label>
 		
@@ -90,24 +91,24 @@
 			<%-- エラーメッセージがある場合は表示する --%>
 			<c:forEach var="errorMessage" items="${errorMessageMap.get('newPassWord')}" >
 				<%-- <c:out>タグを使用すると、HTML特殊文字は自動的にエスケープされるため、ここでは<c:out>タグは使用していない --%>
-				<span style="color: red;">${ errorMessage }</span><br>
+				<span class="error-message">${ errorMessage }</span><br>
 			</c:forEach>
 		</c:if>
 		
 		<br>
 		
 		<label for="new-pass-word-confirm">
-			新しいパスワード（確認）<span style="color:red;">（必須）</span>：<br>
+			新しいパスワード（確認）<span class="error-message">（必須）</span>：<br>
 			<input type="password" name="new-pass-word-confirm" id="new-pass-word-confirm" value="<%= newPassWordConfirm %>" required><br>
 		</label>
 
 		<c:choose>
 			<%-- 入力画面に初めてアクセスしたとき --%>
 			<c:when test="${errorMessageMap == null}" >
-				<span style="color: red;">※半角英数記号8文字以上20文字以下</span><br>
-				<span style="color: red;">※半角、英数、記号はそれぞれ最低1文字ずつ使用してください</span><br>
-				<span style="color: red;">※使用可能な記号は !&quot;#$%&amp;&#39;()=-~^|&yen;`@{}[]+;*:&lt;&gt;,.?/_ です。</span><br>
-				<span style="color: red;">※空白文字は利用不可</span><br>
+				<span class="error-message">※半角英数記号8文字以上20文字以下</span><br>
+				<span class="error-message">※半角、英数、記号はそれぞれ最低1文字ずつ使用してください</span><br>
+				<span class="error-message">※使用可能な記号は !&quot;#$%&amp;&#39;()=-~^|&yen;`@{}[]+;*:&lt;&gt;,.?/_ です。</span><br>
+				<span class="error-message">※空白文字は利用不可</span><br>
 			</c:when>
 			
 			<%-- 確認用パスワードに誤りがあり、入力画面に戻ってきたとき --%>
@@ -115,7 +116,7 @@
 				<%-- エラーメッセージがある場合は表示する --%>
 				<c:forEach var="errorMessage" items="${errorMessageMap.get('newPassWordConfirm')}" >
 					<%-- <c:out>タグを使用すると、HTML特殊文字は自動的にエスケープされるため、ここでは<c:out>タグは使用していない --%>
-					<span style="color: red;">${ errorMessage }</span><br>
+					<span class="error-message">${ errorMessage }</span><br>
 				</c:forEach>
 			</c:otherwise>
 		</c:choose>

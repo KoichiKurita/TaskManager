@@ -12,8 +12,8 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>メインメニュー - タスク管理アプリ</title>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
 	<h1>タスク管理アプリ メインメニュー</h1>

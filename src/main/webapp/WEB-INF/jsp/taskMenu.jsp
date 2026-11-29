@@ -18,8 +18,8 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<%@ include file="/WEB-INF/jsp/commonHead.jspf" %>
 <title>タスク管理メニュー - タスク管理アプリ</title>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
 
@@ -82,7 +82,7 @@
 		</c:if>
 	</c:if>
 	
-	<table border="1">
+	<div class="table-scroll"><table class="task-table">
 		<tr>
 			<th>状態</th>
 			<th>タスク名</th>
@@ -99,8 +99,8 @@
 			<%-- 色は style.css の .task-completed で指定する（style属性にEL式を書くと、VS CodeがCSSの誤りとして表示するため） --%>
 			<tr class="${task.completed ? 'task-completed' : ''}">
 				<%-- 完了／未完了の切り替え（データを変更する操作なので、POSTで送り、CSRF対策のトークンを付ける） --%>
-				<td align="center">
-					<form action="CompleteTaskServlet" method="post" style="display: inline;">
+				<td class="center">
+					<form action="CompleteTaskServlet" method="post" class="inline-form">
 						<input type="hidden" name="taskId" value="${task.taskId}">
 						<input type="hidden" name="completed" value="${!task.completed}">
 						<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
@@ -118,44 +118,44 @@
 				</td>
 				<td><c:out value="${task.title}" /></td>
 				<td><c:out value="${task.contents}" /></td>
-				<td align="center"><fmt:formatDate value="${task.deadline}" pattern="yyyy年MM月dd日"/></td>
+				<td class="center"><fmt:formatDate value="${task.deadline}" pattern="yyyy年MM月dd日"/></td>
 				
 				<c:choose>
 					<%-- 完了したタスクは、残り日数を表示しない --%>
 					<c:when test="${task.completed}">
-						<td align="center">－</td>
+						<td class="center">－</td>
 					</c:when>
 					<c:when test="${5 <= task.daysLeft && task.daysLeft <= 10 }">
-						<td align="center" style="color: white; background-color: orange;"><c:out value="${task.daysLeft}" />日</td>
+						<td class="center cell-orange"><c:out value="${task.daysLeft}" />日</td>
 					</c:when>
 					<c:when test="${0 <= task.daysLeft && task.daysLeft <= 5 }">
-						<td align="center" style="color: white; background-color: red;"><c:out value="${task.daysLeft}" />日</td>
+						<td class="center cell-red"><c:out value="${task.daysLeft}" />日</td>
 					</c:when>
 					<c:when test="${task.daysLeft < 0}">
-						<td align="center" style="color: white; background-color: blue;"><c:out value="${task.daysLeft}" />日</td>
+						<td class="center cell-blue"><c:out value="${task.daysLeft}" />日</td>
 					</c:when>
 					<c:otherwise>
-						<td align="center"><c:out value="${task.daysLeft}" />日</td>
+						<td class="center"><c:out value="${task.daysLeft}" />日</td>
 					</c:otherwise>
 				</c:choose>
 				
 				<c:choose>
 					<c:when test="${task.priority == 'high'}">
-						<td align="center" style="color: white; background-color: red;">高</td>
+						<td class="center cell-red">高</td>
 					</c:when>
 					<c:when test="${task.priority == 'middle'}">
-						<td align="center" style="color: white; background-color: orange;">中</td>
+						<td class="center cell-orange">中</td>
 					</c:when>
 					<c:otherwise>
-						<td align="center" style="color: white; background-color: blue;">低</td>
+						<td class="center cell-blue">低</td>
 					</c:otherwise>
 				</c:choose>
 					
-				<td><button id="edit-btn" class="task-contorol-btn" onclick="location.href='EditTaskServlet?action=input&taskId=${task.taskId}'">編集</button></td>
-				<td><button id="delete-btn" class="task-contorol-btn" onclick="location.href='DeleteTaskServlet?action=confirm&taskId=${task.taskId}'">削除</button></td>
+				<td><button class="task-contorol-btn btn-edit" onclick="location.href='EditTaskServlet?action=input&taskId=${task.taskId}'">編集</button></td>
+				<td><button class="task-contorol-btn btn-delete" onclick="location.href='DeleteTaskServlet?action=confirm&taskId=${task.taskId}'">削除</button></td>
 			</tr>
 		</c:forEach>
-	</table>
+	</table></div>
 	
 	<%-- ページ移動（並び替え・絞り込みの条件を引き継ぐ。#20） --%>
 	<c:if test="${pagination.totalPages > 1}">
@@ -178,7 +178,7 @@
 	<br>
 	
 	<h2>タスクの登録</h2>
-	<button id="add-btn" class="task-contorol-btn" onclick="location.href='AddTaskServlet?action=input'">登録</button><br>
+	<button class="task-contorol-btn btn-add" onclick="location.href='AddTaskServlet?action=input'">登録</button><br>
 	
 	<br><br>
 	
