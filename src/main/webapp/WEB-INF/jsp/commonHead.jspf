@@ -6,7 +6,8 @@
 
 	・viewport  ：スマホで、画面の幅に合わせて表示する
 	               （指定が無いと、スマホはパソコンの幅（980px）で描いてから縮小するので、文字がとても小さくなる）
-	・style.css ：見た目は、すべてCSSにまとめる（JSPには style・align・border を書かない。NoInlineStyleTest で確かめる）
+	・style.css ：見た目は、すべてCSSにまとめる（JSPには style・align・border を書かない。JspStyleTest で確かめる）
+	               URLの最後の ?v= は、デプロイのたびに変わるバージョン。ブラウザに古いCSSが残らないようにする（#83。AppLifecycleListener）
 --%>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=${applicationScope.assetVersion}">
